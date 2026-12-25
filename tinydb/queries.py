@@ -132,6 +132,8 @@ class QueryInstance:
 
     def __eq__(self, other: object):
         if isinstance(other, QueryInstance):
+            if self._hash is None or other._hash is None:
+                return self is other
             return self._hash == other._hash
 
         return False
