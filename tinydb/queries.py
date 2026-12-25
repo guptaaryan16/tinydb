@@ -336,7 +336,7 @@ class Query(QueryInstance):
         """
         return self._generate_test(
             lambda value: _compare(value, rhs, lt),
-            ('<', self._path, rhs)
+            ('<', self._path, freeze(rhs))
         )
 
     # lemma: verified
@@ -351,7 +351,7 @@ class Query(QueryInstance):
         """
         return self._generate_test(
             lambda value: _compare(value, rhs, le),
-            ('<=', self._path, rhs)
+            ('<=', self._path, freeze(rhs))
         )
 
     # lemma: verified
@@ -366,7 +366,7 @@ class Query(QueryInstance):
         """
         return self._generate_test(
             lambda value: _compare(value, rhs, gt),
-            ('>', self._path, rhs)
+            ('>', self._path, freeze(rhs))
         )
 
     # lemma: verified
@@ -381,7 +381,7 @@ class Query(QueryInstance):
         """
         return self._generate_test(
             lambda value: _compare(value, rhs, ge),
-            ('>=', self._path, rhs)
+            ('>=', self._path, freeze(rhs))
         )
 
     def exists(self) -> QueryInstance:

@@ -516,7 +516,7 @@ class Table:
             # write time.
             # Coerce IDs that document_id_class accepts ('1' -> 1). Values that
             # cannot be converted are skipped, same as a missing ID (#639).
-            requested_ids = self._coerce_doc_ids(doc_ids)
+            requested_ids = list(dict.fromkeys(self._coerce_doc_ids(doc_ids)))
             updated_ids: list[int] = []
 
             def updater(table: dict):
@@ -713,7 +713,7 @@ class Table:
             # table state at write time.
             # Coerce IDs that document_id_class accepts ('1' -> 1). Values that
             # cannot be converted are skipped, same as a missing ID (#639).
-            requested_ids = self._coerce_doc_ids(doc_ids)
+            requested_ids = list(dict.fromkeys(self._coerce_doc_ids(doc_ids)))
             removed_ids: list[int] = []
 
             def updater(table: dict):
