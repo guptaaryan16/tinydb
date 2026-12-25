@@ -103,7 +103,6 @@ class LRUCache(abc.MutableMapping, Generic[K, V]):
 
         return default
 
-    # lemma: verified
     # lemma: stateful
     # lemma: mutates self
     # ensures: self.capacity is None or self.length <= self.capacity

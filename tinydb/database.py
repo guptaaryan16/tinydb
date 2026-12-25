@@ -173,7 +173,6 @@ class TinyDB(TableBase):
         # create new table instances when a table is accessed again.
         self._tables.clear()
 
-    # lemma: verified
     # lemma: stateful
     # lemma: mutates self
     # on_error: (name in old(self._tables)) == (name in self._tables) and (name in old(storage)) == (name in storage)

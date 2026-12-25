@@ -137,7 +137,6 @@ class Table:
         """
         return self._storage
 
-    # lemma: verified
     # lemma: stateful
     # lemma: mutates self
     # requires: isinstance(document, Mapping)
@@ -184,7 +183,6 @@ class Table:
 
         return doc_id
 
-    # lemma: verified
     # lemma: stateful
     # lemma: mutates self
     # ensures: unique(result) and forall(d in documents, not isinstance(d, Document) or _coerce_doc_id(d.doc_id) is not None)
@@ -474,7 +472,6 @@ class Table:
                 coerced.append(converted)
         return coerced
 
-    # lemma: verified
     # lemma: stateful
     # lemma: mutates self
     # ensures: unique(result)
@@ -585,7 +582,6 @@ class Table:
 
             return updated_ids
 
-    # lemma: verified
     # lemma: stateful
     # lemma: mutates self
     # ensures: unique(result)
@@ -641,7 +637,6 @@ class Table:
 
         return updated_ids
 
-    # lemma: verified
     # lemma: stateful
     # lemma: mutates self
     # ensures: (not isinstance(document, Document)) or _coerce_doc_id(document.doc_id) is not None
@@ -688,7 +683,6 @@ class Table:
         # data as a new document
         return [self.insert(document)]
 
-    # lemma: verified
     # lemma: stateful
     # lemma: mutates self
     # ensures: unique(result)
@@ -815,7 +809,6 @@ class Table:
             # Convert documents to the document class
             yield self.document_class(doc, self.document_id_class(doc_id))
 
-    # lemma: verified
     # lemma: stateful
     # lemma: mutates self
     # lemma: ensures result >= 1
@@ -880,7 +873,6 @@ class Table:
 
         return table
 
-    # lemma: verified
     # lemma: stateful
     # lemma: mutates self
     # on_error: live_table == old(live_table) and self._next_id is None and query_cache_consistent(live_table)

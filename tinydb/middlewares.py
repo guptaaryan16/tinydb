@@ -105,7 +105,6 @@ class CachingMiddleware(Middleware):
         # Return the cached data
         return self.cache
 
-    # lemma: verified
     # lemma: stateful
     # lemma: mutates self
     # on_error: self.cache == old(self.cache) and self._cache_modified_count == old(self._cache_modified_count)
@@ -121,7 +120,6 @@ class CachingMiddleware(Middleware):
         if self._cache_modified_count >= self.WRITE_CACHE_SIZE:
             self.flush()
 
-    # lemma: verified
     # lemma: stateful
     # lemma: mutates self
     # lemma: ensures self._cache_modified_count == 0
