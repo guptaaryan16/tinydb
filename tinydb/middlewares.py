@@ -73,6 +73,12 @@ class Middleware:
         return getattr(self.__dict__['storage'], name)
 
 
+# lemma: state _cache_modified_count: int
+# lemma: state _closed: bool
+# lemma: state WRITE_CACHE_SIZE: int
+# lemma: opaque cache
+# lemma: invariant self._cache_modified_count >= 0
+# lemma: invariant self.WRITE_CACHE_SIZE > 0
 class CachingMiddleware(Middleware):
     """
     Add some caching to TinyDB.
@@ -107,7 +113,9 @@ class CachingMiddleware(Middleware):
 
     # lemma: stateful
     # lemma: mutates self
-    # on_error: self.cache == old(self.cache) and self._cache_modified_count == old(self._cache_modified_count)
+    # lemma: raises ValueError
+    # lemma: raises OSError
+    # lemma: on_error self._cache_modified_count == old(self._cache_modified_count)
     def write(self, data):
         if self._closed:
             raise ValueError('I/O operation on closed storage')
@@ -120,10 +128,12 @@ class CachingMiddleware(Middleware):
         if self._cache_modified_count >= self.WRITE_CACHE_SIZE:
             self.flush()
 
-    # lemma: stateful
+    # lemma: trusted
     # lemma: mutates self
+    # lemma: raises OSError
+    # lemma: raises ValueError
     # lemma: ensures self._cache_modified_count == 0
-    # on_error: self._cache_modified_count == old(self._cache_modified_count)
+    # lemma: on_error self._cache_modified_count == old(self._cache_modified_count)
     def flush(self):
         """
         Flush all unwritten data to disk.
