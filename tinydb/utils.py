@@ -103,6 +103,12 @@ class LRUCache(abc.MutableMapping, Generic[K, V]):
 
         return default
 
+    # Boundary: unverified body (uses OrderedDict move_to_end/popitem + @property length; covered by pytest)
+    # lemma: trusted
+    # lemma: stateful
+    # lemma: mutates self
+    # ensures: self.capacity is None or self.length <= self.capacity
+    # ensures: key in self.cache and self.cache[key] == value
     def set(self, key: K, value: V):
         if key in self.cache:
             self.cache[key] = value
@@ -113,7 +119,7 @@ class LRUCache(abc.MutableMapping, Generic[K, V]):
             # Check, if the cache is full and we have to remove old items
             # If the queue is of unlimited size, self.capacity is NaN and
             # x > NaN is always False in Python and the cache won't be cleared.
-            if self.capacity is not None and self.length > self.capacity:
+            while self.capacity is not None and self.length > self.capacity:
                 self.cache.popitem(last=False)
 
 

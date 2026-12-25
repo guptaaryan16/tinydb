@@ -137,6 +137,14 @@ class Table:
         """
         return self._storage
 
+    # Boundary: unverified body (uses generic dict/list, nested callbacks, or generator exprs; covered by pytest)
+    # lemma: trusted
+    # lemma: stateful
+    # lemma: mutates self
+    # requires: isinstance(document, Mapping)
+    # ensures: (not isinstance(document, Document)) or _coerce_doc_id(document.doc_id) is not None
+    # ensures: result in table and table[result] == dict(document)
+    # ensures: result not in old(table)
     def insert(self, document: Mapping) -> int:
         """
         Insert a new document into the table.
@@ -177,6 +185,12 @@ class Table:
 
         return doc_id
 
+    # Boundary: unverified body (uses generic dict/list, nested callbacks, or generator exprs; covered by pytest)
+    # lemma: trusted
+    # lemma: stateful
+    # lemma: mutates self
+    # ensures: unique(result) and forall(d in documents, not isinstance(d, Document) or _coerce_doc_id(d.doc_id) is not None)
+    # ensures: forall(i in result, i in table and i not in old(table))
     def insert_multiple(self, documents: Iterable[Mapping]) -> list[int]:
         """
         Insert multiple documents into the table.
@@ -337,6 +351,9 @@ class Table:
         self, *, cond: Optional[QueryLike] = ..., doc_id: None = ..., doc_ids: list
     ) -> list[Document]: ...
 
+    # Boundary: unverified body (uses generic dict/list, generator exprs, and storage reads; covered by pytest)
+    # lemma: trusted
+    # ensures: agrees_with(doc_id=x, doc_ids=[x])  # both must use _coerce_doc_id(x)
     def get(
         self,
         cond: Optional[QueryLike] = None,
@@ -460,6 +477,12 @@ class Table:
                 coerced.append(converted)
         return coerced
 
+    # Boundary: unverified body (uses generic dict/list, nested callbacks, or generator exprs; covered by pytest)
+    # lemma: trusted
+    # lemma: stateful
+    # lemma: mutates self
+    # ensures: unique(result)
+    # ensures: doc_ids is None or forall(i in result, updated_once(i))
     def update(
         self,
         fields: Union[Mapping, Callable[[MutableMapping], None]],
@@ -500,7 +523,7 @@ class Table:
             # write time.
             # Coerce IDs that document_id_class accepts ('1' -> 1). Values that
             # cannot be converted are skipped, same as a missing ID (#639).
-            requested_ids = self._coerce_doc_ids(doc_ids)
+            requested_ids = list(dict.fromkeys(self._coerce_doc_ids(doc_ids)))
             updated_ids: list[int] = []
 
             def updater(table: dict):
@@ -566,6 +589,11 @@ class Table:
 
             return updated_ids
 
+    # Boundary: unverified body (uses generic dict/list, nested callbacks, or generator exprs; covered by pytest)
+    # lemma: trusted
+    # lemma: stateful
+    # lemma: mutates self
+    # ensures: unique(result)
     def update_multiple(
         self,
         updates: Iterable[
@@ -618,6 +646,12 @@ class Table:
 
         return updated_ids
 
+    # Boundary: unverified body (uses generic dict/list, nested callbacks, or generator exprs; covered by pytest)
+    # lemma: trusted
+    # lemma: stateful
+    # lemma: mutates self
+    # ensures: (not isinstance(document, Document)) or _coerce_doc_id(document.doc_id) is not None
+    # ensures: not (isinstance(document, Document) and _coerce_doc_id(document.doc_id) is None)  # must not fall through to insert()
     def upsert(self, document: Mapping, cond: Optional[QueryLike] = None) -> list[int]:
         """
         Update documents, if they exist, insert them otherwise.
@@ -660,6 +694,13 @@ class Table:
         # data as a new document
         return [self.insert(document)]
 
+    # Boundary: unverified body (uses generic dict/list, nested callbacks, or generator exprs; covered by pytest)
+    # lemma: trusted
+    # lemma: stateful
+    # lemma: mutates self
+    # ensures: unique(result)
+    # ensures: forall(i in result, i not in table)
+    # ensures: forall(i in old(table), i in result or i in table)
     def remove(
         self,
         cond: Optional[QueryLike] = None,
@@ -685,7 +726,7 @@ class Table:
             # table state at write time.
             # Coerce IDs that document_id_class accepts ('1' -> 1). Values that
             # cannot be converted are skipped, same as a missing ID (#639).
-            requested_ids = self._coerce_doc_ids(doc_ids)
+            requested_ids = list(dict.fromkeys(self._coerce_doc_ids(doc_ids)))
             removed_ids: list[int] = []
 
             def updater(table: dict):
@@ -781,6 +822,12 @@ class Table:
             # Convert documents to the document class
             yield self.document_class(doc, self.document_id_class(doc_id))
 
+    # Boundary: unverified body (uses generic dict/list, nested callbacks, or generator exprs; covered by pytest)
+    # lemma: trusted
+    # lemma: stateful
+    # lemma: mutates self
+    # lemma: ensures result >= 1
+    # ensures: (len(table) == 0 and result == 1) or (result > max(table.keys()))
     def _get_next_id(self):
         """
         Return the ID for a newly inserted document.
@@ -841,6 +888,12 @@ class Table:
 
         return table
 
+    # Boundary: unverified body (uses generic dict/list, nested callbacks, or generator exprs; covered by pytest)
+    # lemma: trusted
+    # lemma: stateful
+    # lemma: mutates self
+    # on_error: live_table == old(live_table) and self._next_id is None and query_cache_consistent(live_table)
+    # ensures: len(self._query_cache) == 0
     def _update_table(self, updater: Callable[[dict[int, Mapping]], None]):
         """
         Perform a table update operation.

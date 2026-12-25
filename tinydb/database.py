@@ -173,6 +173,11 @@ class TinyDB(TableBase):
         # create new table instances when a table is accessed again.
         self._tables.clear()
 
+    # Boundary: unverified body (uses storage.read() return value + dynamic dict del; covered by pytest)
+    # lemma: trusted
+    # lemma: stateful
+    # lemma: mutates self
+    # on_error: (name in old(self._tables)) == (name in self._tables) and (name in old(storage)) == (name in storage)
     def drop_table(self, name: str) -> None:
         """
         Drop a specific table from the database. **CANNOT BE REVERSED!**

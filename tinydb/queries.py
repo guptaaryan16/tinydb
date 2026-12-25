@@ -130,8 +130,16 @@ class QueryInstance:
     def __repr__(self):
         return 'QueryImpl{}'.format(self._hash)
 
+    # Boundary: unverified body (uses dynamic hash()/lambda/QueryInstance equality; covered by pytest)
+    # lemma: trusted
+    # ensures: (not isinstance(other, QueryInstance)) or (
+    #     (self.is_cacheable() and other.is_cacheable() and result == (self._hash == other._hash))
+    #     or ((not self.is_cacheable() or not other.is_cacheable()) and result == (self is other))
+    # )
     def __eq__(self, other: object):
         if isinstance(other, QueryInstance):
+            if self._hash is None or other._hash is None:
+                return self is other
             return self._hash == other._hash
 
         return False
@@ -319,6 +327,9 @@ class Query(QueryInstance):
             ('!=', self._path, freeze(rhs))
         )
 
+    # Boundary: unverified body (uses dynamic hash()/lambda/QueryInstance equality; covered by pytest)
+    # lemma: trusted
+    # ensures: result.is_cacheable() == (self.is_cacheable() and hashable(freeze(rhs)))  # agrees_with __eq__
     def __lt__(self, rhs: Any) -> QueryInstance:
         """
         Test a dict value for being lower than another value.
@@ -329,9 +340,12 @@ class Query(QueryInstance):
         """
         return self._generate_test(
             lambda value: _compare(value, rhs, lt),
-            ('<', self._path, rhs)
+            ('<', self._path, freeze(rhs))
         )
 
+    # Boundary: unverified body (uses dynamic hash()/lambda/QueryInstance equality; covered by pytest)
+    # lemma: trusted
+    # ensures: result.is_cacheable() == (self.is_cacheable() and hashable(freeze(rhs)))  # agrees_with __eq__
     def __le__(self, rhs: Any) -> QueryInstance:
         """
         Test a dict value for being lower than or equal to another value.
@@ -342,9 +356,12 @@ class Query(QueryInstance):
         """
         return self._generate_test(
             lambda value: _compare(value, rhs, le),
-            ('<=', self._path, rhs)
+            ('<=', self._path, freeze(rhs))
         )
 
+    # Boundary: unverified body (uses dynamic hash()/lambda/QueryInstance equality; covered by pytest)
+    # lemma: trusted
+    # ensures: result.is_cacheable() == (self.is_cacheable() and hashable(freeze(rhs)))  # agrees_with __eq__
     def __gt__(self, rhs: Any) -> QueryInstance:
         """
         Test a dict value for being greater than another value.
@@ -355,9 +372,12 @@ class Query(QueryInstance):
         """
         return self._generate_test(
             lambda value: _compare(value, rhs, gt),
-            ('>', self._path, rhs)
+            ('>', self._path, freeze(rhs))
         )
 
+    # Boundary: unverified body (uses dynamic hash()/lambda/QueryInstance equality; covered by pytest)
+    # lemma: trusted
+    # ensures: result.is_cacheable() == (self.is_cacheable() and hashable(freeze(rhs)))  # agrees_with __eq__
     def __ge__(self, rhs: Any) -> QueryInstance:
         """
         Test a dict value for being greater than or equal to another value.
@@ -368,7 +388,7 @@ class Query(QueryInstance):
         """
         return self._generate_test(
             lambda value: _compare(value, rhs, ge),
-            ('>=', self._path, rhs)
+            ('>=', self._path, freeze(rhs))
         )
 
     def exists(self) -> QueryInstance:

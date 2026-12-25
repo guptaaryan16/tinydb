@@ -139,6 +139,8 @@ class JSONStorage(Storage):
             # Load the JSON contents of the file
             return json.load(self._handle)
 
+    # lemma: unconfined
+    # I/O boundary: on_error disk contents should equal old(disk contents) (currently non-atomic write+truncate)
     def write(self, data: dict[str, dict[str, Any]]):
         # Move the cursor to the beginning of the file just in case
         self._handle.seek(0)

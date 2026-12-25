@@ -468,6 +468,22 @@ def test_doc_ids_invalid_are_skipped(db: TinyDB):
     assert doc['int'] == 8
 
 
+def test_doc_ids_duplicates_are_deduplicated(db: TinyDB):
+    from tinydb.operations import increment
+
+    before = db.get(doc_id=1)
+    assert before is not None
+    original = before['int']
+
+    assert db.update(increment('int'), doc_ids=[1, 1, '1']) == [1]
+    doc = db.get(doc_id=1)
+    assert doc is not None
+    assert doc['int'] == original + 1
+
+    assert db.remove(doc_ids=[1, 1, '1']) == [1]
+    assert db.get(doc_id=1) is None
+
+
 def test_doc_id_custom_class_coercion():
     # document_id_class is not always int. Conversion errors are missing IDs.
     from tinydb.storages import MemoryStorage

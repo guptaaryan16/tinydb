@@ -661,3 +661,19 @@ def test_query_dunder_probe():
     # ``__getattr__`` used to return a query path object for those names.
     assert not hasattr(Query().value, '__deepcopy__')
     assert not hasattr(Query().value, '__setstate__')
+
+
+def test_query_ordering_ops_freeze_rhs_for_caching():
+    assert (where('x') < [1, 2]).is_cacheable()
+    assert (where('x') <= [1, 2]).is_cacheable()
+    assert (where('x') > [1, 2]).is_cacheable()
+    assert (where('x') >= [1, 2]).is_cacheable()
+    assert (where('x') < {'a': 1}).is_cacheable()
+
+
+def test_distinct_uncacheable_queries_are_not_equal():
+    q1 = (Query().x.map(lambda v: v) == 1) & (Query().a == 1)
+    q2 = (Query().y.map(lambda v: v) == 2) & (Query().b == 2)
+    assert not q1.is_cacheable() and not q2.is_cacheable()
+    assert q1 == q1
+    assert q1 != q2
