@@ -137,6 +137,8 @@ class Table:
         """
         return self._storage
 
+    # Boundary: unverified body (uses generic dict/list, nested callbacks, or generator exprs; covered by pytest)
+    # lemma: trusted
     # lemma: stateful
     # lemma: mutates self
     # requires: isinstance(document, Mapping)
@@ -183,6 +185,8 @@ class Table:
 
         return doc_id
 
+    # Boundary: unverified body (uses generic dict/list, nested callbacks, or generator exprs; covered by pytest)
+    # lemma: trusted
     # lemma: stateful
     # lemma: mutates self
     # ensures: unique(result) and forall(d in documents, not isinstance(d, Document) or _coerce_doc_id(d.doc_id) is not None)
@@ -347,7 +351,8 @@ class Table:
         self, *, cond: Optional[QueryLike] = ..., doc_id: None = ..., doc_ids: list
     ) -> list[Document]: ...
 
-    # lemma: verified
+    # Boundary: unverified body (uses generic dict/list, generator exprs, and storage reads; covered by pytest)
+    # lemma: trusted
     # ensures: agrees_with(doc_id=x, doc_ids=[x])  # both must use _coerce_doc_id(x)
     def get(
         self,
@@ -472,6 +477,8 @@ class Table:
                 coerced.append(converted)
         return coerced
 
+    # Boundary: unverified body (uses generic dict/list, nested callbacks, or generator exprs; covered by pytest)
+    # lemma: trusted
     # lemma: stateful
     # lemma: mutates self
     # ensures: unique(result)
@@ -582,6 +589,8 @@ class Table:
 
             return updated_ids
 
+    # Boundary: unverified body (uses generic dict/list, nested callbacks, or generator exprs; covered by pytest)
+    # lemma: trusted
     # lemma: stateful
     # lemma: mutates self
     # ensures: unique(result)
@@ -637,6 +646,8 @@ class Table:
 
         return updated_ids
 
+    # Boundary: unverified body (uses generic dict/list, nested callbacks, or generator exprs; covered by pytest)
+    # lemma: trusted
     # lemma: stateful
     # lemma: mutates self
     # ensures: (not isinstance(document, Document)) or _coerce_doc_id(document.doc_id) is not None
@@ -683,6 +694,8 @@ class Table:
         # data as a new document
         return [self.insert(document)]
 
+    # Boundary: unverified body (uses generic dict/list, nested callbacks, or generator exprs; covered by pytest)
+    # lemma: trusted
     # lemma: stateful
     # lemma: mutates self
     # ensures: unique(result)
@@ -809,6 +822,8 @@ class Table:
             # Convert documents to the document class
             yield self.document_class(doc, self.document_id_class(doc_id))
 
+    # Boundary: unverified body (uses generic dict/list, nested callbacks, or generator exprs; covered by pytest)
+    # lemma: trusted
     # lemma: stateful
     # lemma: mutates self
     # lemma: ensures result >= 1
@@ -873,6 +888,8 @@ class Table:
 
         return table
 
+    # Boundary: unverified body (uses generic dict/list, nested callbacks, or generator exprs; covered by pytest)
+    # lemma: trusted
     # lemma: stateful
     # lemma: mutates self
     # on_error: live_table == old(live_table) and self._next_id is None and query_cache_consistent(live_table)

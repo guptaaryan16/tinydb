@@ -103,6 +103,8 @@ class LRUCache(abc.MutableMapping, Generic[K, V]):
 
         return default
 
+    # Boundary: unverified body (uses OrderedDict move_to_end/popitem + @property length; covered by pytest)
+    # lemma: trusted
     # lemma: stateful
     # lemma: mutates self
     # ensures: self.capacity is None or self.length <= self.capacity

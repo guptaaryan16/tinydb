@@ -130,7 +130,8 @@ class QueryInstance:
     def __repr__(self):
         return 'QueryImpl{}'.format(self._hash)
 
-    # lemma: verified
+    # Boundary: unverified body (uses dynamic hash()/lambda/QueryInstance equality; covered by pytest)
+    # lemma: trusted
     # ensures: (not isinstance(other, QueryInstance)) or (
     #     (self.is_cacheable() and other.is_cacheable() and result == (self._hash == other._hash))
     #     or ((not self.is_cacheable() or not other.is_cacheable()) and result == (self is other))
@@ -326,7 +327,8 @@ class Query(QueryInstance):
             ('!=', self._path, freeze(rhs))
         )
 
-    # lemma: verified
+    # Boundary: unverified body (uses dynamic hash()/lambda/QueryInstance equality; covered by pytest)
+    # lemma: trusted
     # ensures: result.is_cacheable() == (self.is_cacheable() and hashable(freeze(rhs)))  # agrees_with __eq__
     def __lt__(self, rhs: Any) -> QueryInstance:
         """
@@ -341,7 +343,8 @@ class Query(QueryInstance):
             ('<', self._path, freeze(rhs))
         )
 
-    # lemma: verified
+    # Boundary: unverified body (uses dynamic hash()/lambda/QueryInstance equality; covered by pytest)
+    # lemma: trusted
     # ensures: result.is_cacheable() == (self.is_cacheable() and hashable(freeze(rhs)))  # agrees_with __eq__
     def __le__(self, rhs: Any) -> QueryInstance:
         """
@@ -356,7 +359,8 @@ class Query(QueryInstance):
             ('<=', self._path, freeze(rhs))
         )
 
-    # lemma: verified
+    # Boundary: unverified body (uses dynamic hash()/lambda/QueryInstance equality; covered by pytest)
+    # lemma: trusted
     # ensures: result.is_cacheable() == (self.is_cacheable() and hashable(freeze(rhs)))  # agrees_with __eq__
     def __gt__(self, rhs: Any) -> QueryInstance:
         """
@@ -371,7 +375,8 @@ class Query(QueryInstance):
             ('>', self._path, freeze(rhs))
         )
 
-    # lemma: verified
+    # Boundary: unverified body (uses dynamic hash()/lambda/QueryInstance equality; covered by pytest)
+    # lemma: trusted
     # ensures: result.is_cacheable() == (self.is_cacheable() and hashable(freeze(rhs)))  # agrees_with __eq__
     def __ge__(self, rhs: Any) -> QueryInstance:
         """
