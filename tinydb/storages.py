@@ -13,6 +13,8 @@ from typing import Any, Optional
 __all__ = ('Storage', 'JSONStorage', 'MemoryStorage')
 
 
+# lemma: unconfined
+# Filesystem boundary: creates parent dirs (if create_dirs) and touches file.
 def touch(path: str, create_dirs: bool):
     """
     Create a file if it doesn't exist yet.
@@ -44,6 +46,8 @@ class Storage(ABC):
     # Using ABCMeta as metaclass allows instantiating only storages that have
     # implemented read and write
 
+    # lemma: trusted
+    # Storage interface contract: returns stored table dict or None if empty.
     @abstractmethod
     def read(self) -> Optional[dict[str, dict[str, Any]]]:
         """
@@ -56,6 +60,8 @@ class Storage(ABC):
 
         raise NotImplementedError('To be overridden!')
 
+    # lemma: trusted
+    # Storage interface contract: persists full table dict atomically.
     @abstractmethod
     def write(self, data: dict[str, dict[str, Any]]) -> None:
         """
@@ -68,6 +74,8 @@ class Storage(ABC):
 
         raise NotImplementedError('To be overridden!')
 
+    # lemma: trusted
+    # Storage interface contract: releases resources; default is no-op.
     def close(self) -> None:
         """
         Optional: Close open file handles, etc.
@@ -81,6 +89,8 @@ class JSONStorage(Storage):
     Store the data in a JSON file.
     """
 
+    # lemma: unconfined
+    # Filesystem boundary: opens JSON file with access_mode.
     def __init__(self, path: str, create_dirs=False, encoding=None, access_mode='r+', **kwargs):
         """
         Create a new instance.
@@ -119,9 +129,13 @@ class JSONStorage(Storage):
         # Open the file for reading/writing
         self._handle = open(path, mode=self._mode, encoding=encoding)
 
+    # lemma: unconfined
+    # Filesystem boundary: closes open file handle.
     def close(self) -> None:
         self._handle.close()
 
+    # lemma: unconfined
+    # Filesystem boundary: reads JSON dict or returns None for empty file.
     def read(self) -> Optional[dict[str, dict[str, Any]]]:
         # Get the file size by moving the cursor to the file end and reading
         # its location
@@ -139,6 +153,9 @@ class JSONStorage(Storage):
             # Load the JSON contents of the file
             return json.load(self._handle)
 
+    # lemma: unconfined
+    # Filesystem boundary (non-atomic write): seeks to 0, writes, fsyncs, then
+    # truncates; mid-write I/O error can leave file partially overwritten.
     def write(self, data: dict[str, dict[str, Any]]):
         # Move the cursor to the beginning of the file just in case
         self._handle.seek(0)
@@ -166,6 +183,9 @@ class MemoryStorage(Storage):
     Store the data as JSON in memory.
     """
 
+    # lemma: verified
+    # lemma: stateful
+    # lemma: mutates self
     def __init__(self):
         """
         Create a new instance.
@@ -174,8 +194,13 @@ class MemoryStorage(Storage):
         super().__init__()
         self.memory = None
 
+    # lemma: verified
+    # Returns self.memory (shallow reference; callers mutating nested dicts mutate live state).
     def read(self) -> Optional[dict[str, dict[str, Any]]]:
         return self.memory
 
+    # lemma: verified
+    # lemma: stateful
+    # lemma: mutates self
     def write(self, data: dict[str, dict[str, Any]]):
         self.memory = data

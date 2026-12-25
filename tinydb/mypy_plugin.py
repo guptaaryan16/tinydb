@@ -11,11 +11,15 @@ DynamicClassDef = DynamicClassDefContext
 
 
 class TinyDBPlugin(Plugin):
+    # lemma: verified
+    # lemma: stateful
+    # lemma: mutates self
     def __init__(self, options: Options):
         super().__init__(options)
 
         self.named_placeholders: dict[str, str] = {}
 
+    # lemma: verified
     def get_dynamic_class_hook(self, fullname: str) -> CB[DynamicClassDef]:
         if fullname == 'tinydb.utils.with_typehint':
             def hook(ctx: DynamicClassDefContext):
@@ -35,5 +39,7 @@ class TinyDBPlugin(Plugin):
         return None
 
 
+# lemma: verified
+# lemma: pure
 def plugin(_version: str):
     return TinyDBPlugin

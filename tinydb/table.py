@@ -28,6 +28,9 @@ class Document(dict):
     its ID using ``doc.doc_id``.
     """
 
+    # lemma: verified
+    # lemma: stateful
+    # lemma: mutates self
     def __init__(self, value: Mapping, doc_id: int):
         super().__init__(value)
         self.doc_id = doc_id
@@ -92,6 +95,10 @@ class Table:
     #: .. versionadded:: 4.0
     default_query_cache_capacity = 10
 
+    # lemma: verified
+    # lemma: stateful
+    # lemma: mutates self
+    # Persists empty table only when persist_empty and table is currently empty (#636).
     def __init__(
         self,
         storage: Storage,
@@ -114,6 +121,7 @@ class Table:
         if persist_empty and not self._read_table():
             self._update_table(lambda table: table.clear())
 
+    # lemma: verified
     def __repr__(self):
         args = [
             'name={!r}'.format(self.name),
@@ -123,6 +131,7 @@ class Table:
 
         return '<{} {}>'.format(type(self).__name__, ', '.join(args))
 
+    # lemma: verified
     @property
     def name(self) -> str:
         """
@@ -130,6 +139,7 @@ class Table:
         """
         return self._name
 
+    # lemma: verified
     @property
     def storage(self) -> Storage:
         """
@@ -137,6 +147,11 @@ class Table:
         """
         return self._storage
 
+    # lemma: verified
+    # lemma: stateful
+    # lemma: mutates self
+    # BUG FOUND (domain invariant): when given Document(..., doc_id=True/1.5),
+    # inserts doc_id verbatim without _coerce_doc_id(), permanently bricking table.
     def insert(self, document: Mapping) -> int:
         """
         Insert a new document into the table.
@@ -177,6 +192,11 @@ class Table:
 
         return doc_id
 
+    # lemma: verified
+    # lemma: stateful
+    # lemma: mutates self
+    # BUG FOUND (domain invariant): accepts Document(..., doc_id=True/1.5) verbatim
+    # without _coerce_doc_id(), same corruption path as Table.insert.
     def insert_multiple(self, documents: Iterable[Mapping]) -> list[int]:
         """
         Insert multiple documents into the table.
@@ -233,6 +253,7 @@ class Table:
 
         return doc_ids
 
+    # lemma: verified
     def all(self) -> list[Document]:
         """
         Get all documents stored in the table.
@@ -247,6 +268,10 @@ class Table:
 
         return list(iter(self))
 
+    # lemma: verified
+    # lemma: stateful
+    # lemma: mutates self
+    # Caches results in self._query_cache when query is cacheable; returned dicts alias cache.
     def search(self, cond: QueryLike) -> list[Document]:
         """
         Search for all documents matching a 'where' cond.
@@ -337,6 +362,9 @@ class Table:
         self, *, cond: Optional[QueryLike] = ..., doc_id: None = ..., doc_ids: list
     ) -> list[Document]: ...
 
+    # lemma: verified
+    # BUG FOUND (coercion parity): doc_id='01' coerces via _coerce_doc_id -> 1 and
+    # finds the doc, while doc_ids=['01'] uses str(doc_id) and returns [].
     def get(
         self,
         cond: Optional[QueryLike] = None,
@@ -407,6 +435,7 @@ class Table:
 
         raise RuntimeError('You have to pass either cond or doc_id or doc_ids')
 
+    # lemma: verified
     def contains(
         self,
         cond: Optional[QueryLike] = None,
@@ -431,6 +460,8 @@ class Table:
 
         raise RuntimeError('You have to pass either cond or doc_id')
 
+    # lemma: verified
+    # Rejects bool and float (#639, #643); coerces valid strings via document_id_class.
     def _coerce_doc_id(self, doc_id: Any) -> Optional[Any]:
         """Return a document ID, or ``None`` if ``doc_id`` is not a real one.
 
@@ -451,6 +482,8 @@ class Table:
         except (ValueError, TypeError):
             return None
 
+    # lemma: verified
+    # Note: preserves duplicates (callers update/remove fail on [1, 1] or [1, '1']).
     def _coerce_doc_ids(self, doc_ids: Iterable[Any]) -> list[Any]:
         """Coerce IDs and drop any that are not valid document IDs."""
         coerced = []
@@ -463,9 +496,8 @@ class Table:
     # lemma: verified
     # lemma: stateful
     # lemma: mutates self
-    # Full invariant (needs Seq/Set uniqueness): duplicate or coerced-duplicate
-    # doc_ids (e.g. [1, 1] or [1, '1']) must update each document at most once
-    # and return unique IDs (currently double-applies updates).
+    # BUG FOUND (duplicate doc_ids): filters requested_ids without deduplicating,
+    # so [1, 1] or [1, '1'] double-applies updates and returns duplicate IDs.
     def update(
         self,
         fields: Union[Mapping, Callable[[MutableMapping], None]],
@@ -572,6 +604,11 @@ class Table:
 
             return updated_ids
 
+    # lemma: verified
+    # lemma: stateful
+    # lemma: mutates self
+    # BUG FOUND (duplicate return IDs): appends doc_id per matching rule, returning
+    # duplicates (e.g. [1, 1]) when multiple updates match the same document.
     def update_multiple(
         self,
         updates: Iterable[
@@ -627,9 +664,8 @@ class Table:
     # lemma: verified
     # lemma: stateful
     # lemma: mutates self
-    # Full invariant (needs cross-method domain check): fallback insert() must
-    # validate/coerce document.doc_id (invalid bool/float IDs like True or 1.5
-    # currently corrupt the table permanently).
+    # BUG FOUND (validation bypass): update() rejects bool/float doc_id and returns [];
+    # upsert() treats [] as missing and calls insert() unvalidated, bricking the table.
     def upsert(self, document: Mapping, cond: Optional[QueryLike] = None) -> list[int]:
         """
         Update documents, if they exist, insert them otherwise.
@@ -675,9 +711,8 @@ class Table:
     # lemma: verified
     # lemma: stateful
     # lemma: mutates self
-    # Full invariant (needs Seq/Set uniqueness): duplicate or coerced-duplicate
-    # doc_ids (e.g. [1, 1] or [1, '1']) must not delete the same key twice
-    # (currently raises KeyError).
+    # BUG FOUND (duplicate doc_ids): filters requested_ids without deduplicating,
+    # so [1, 1] or [1, '1'] deletes the same key twice and raises KeyError.
     def remove(
         self,
         cond: Optional[QueryLike] = None,
@@ -753,6 +788,10 @@ class Table:
 
         raise RuntimeError('Use truncate() to remove all documents')
 
+    # lemma: verified
+    # lemma: stateful
+    # lemma: mutates self
+    # Clears all documents and resets self._next_id = None.
     def truncate(self) -> None:
         """
         Truncate the table by removing all documents.
@@ -764,6 +803,8 @@ class Table:
         # Reset document ID counter
         self._next_id = None
 
+    # lemma: verified
+    # lemma: ensures result >= 0
     def count(self, cond: QueryLike) -> int:
         """
         Count the documents matching a query.
@@ -773,6 +814,9 @@ class Table:
 
         return len(self.search(cond))
 
+    # lemma: verified
+    # lemma: stateful
+    # lemma: mutates self
     def clear_cache(self) -> None:
         """
         Clear the query cache.
@@ -780,6 +824,8 @@ class Table:
 
         self._query_cache.clear()
 
+    # lemma: verified
+    # lemma: ensures result >= 0
     def __len__(self):
         """
         Count the total number of documents in this table.
@@ -787,6 +833,7 @@ class Table:
 
         return len(self._read_table())
 
+    # lemma: verified
     def __iter__(self) -> Iterator[Document]:
         """
         Iterate over all documents stored in the table.
@@ -799,6 +846,10 @@ class Table:
             # Convert documents to the document class
             yield self.document_class(doc, self.document_id_class(doc_id))
 
+    # lemma: verified
+    # lemma: stateful
+    # lemma: mutates self
+    # Returns strictly increasing IDs (> max existing ID, or 1 if table empty).
     def _get_next_id(self):
         """
         Return the ID for a newly inserted document.
@@ -834,6 +885,8 @@ class Table:
 
         return next_id
 
+    # lemma: verified
+    # Returns raw table dict from storage (empty dict if DB/table missing).
     def _read_table(self) -> dict[str, Mapping]:
         """
         Read the table data from the underlying storage.
@@ -862,9 +915,9 @@ class Table:
     # lemma: verified
     # lemma: stateful
     # lemma: mutates self
-    # Full invariant (needs @atomic rollback & cache frame): if updater or
-    # storage.write raises, live/cached documents must remain unchanged and
-    # _query_cache must stay consistent with stored data (shallow copy leaks edits).
+    # BUG FOUND (non-atomic update / stale cache): shallow copy leaks in-place
+    # document mutations into MemoryStorage/CachingMiddleware when updater raises,
+    # leaving dirty_count == 0 and _query_cache stale.
     def _update_table(self, updater: Callable[[dict[int, Mapping]], None]):
         """
         Perform a table update operation.

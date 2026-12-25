@@ -84,6 +84,8 @@ class TinyDB(TableBase):
     #: .. versionadded:: 4.0
     default_storage_class = JSONStorage
 
+    # lemma: unconfined
+    # Initializes storage backend and empty table registry.
     def __init__(self, *args, **kwargs) -> None:
         """
         Create a new instance of TinyDB.
@@ -97,6 +99,7 @@ class TinyDB(TableBase):
         self._opened = True
         self._tables: dict[str, Table] = {}
 
+    # lemma: verified
     def __repr__(self):
 
         args = [
@@ -108,6 +111,10 @@ class TinyDB(TableBase):
 
         return '<{} {}>'.format(type(self).__name__, ', '.join(args))
 
+    # lemma: verified
+    # lemma: stateful
+    # lemma: mutates self
+    # Returns cached Table instance or creates and caches a new one.
     def table(self, name: str, **kwargs) -> Table:
         """
         Get access to a specific table.
@@ -132,6 +139,8 @@ class TinyDB(TableBase):
 
         return table
 
+    # lemma: verified
+    # Returns set of table names from storage (empty set if storage.read() is None).
     def tables(self) -> set[str]:
         """
         Get the names of all tables in the database.
@@ -160,6 +169,10 @@ class TinyDB(TableBase):
 
         return set(self.storage.read() or {})
 
+    # lemma: verified
+    # lemma: stateful
+    # lemma: mutates self
+    # Writes {} to storage then clears self._tables (existing Table refs keep stale caches).
     def drop_tables(self) -> None:
         """
         Drop all tables from the database. **CANNOT BE REVERSED!**
@@ -173,6 +186,12 @@ class TinyDB(TableBase):
         # create new table instances when a table is accessed again.
         self._tables.clear()
 
+    # lemma: verified
+    # lemma: stateful
+    # lemma: mutates self
+    # BUG FOUND (non-atomic drop): deletes self._tables[name] and mutates data dict
+    # in place (`del data[name]`) BEFORE self.storage.write(data); if write() fails,
+    # MemoryStorage has already lost the table and self._tables forgot the handle.
     def drop_table(self, name: str) -> None:
         """
         Drop a specific table from the database. **CANNOT BE REVERSED!**
@@ -201,6 +220,7 @@ class TinyDB(TableBase):
         # Store the updated data back to the storage
         self.storage.write(data)
 
+    # lemma: verified
     @property
     def storage(self) -> Storage:
         """
@@ -211,6 +231,8 @@ class TinyDB(TableBase):
         """
         return self._storage
 
+    # lemma: unconfined
+    # Sets self._opened = False and closes underlying storage.
     def close(self) -> None:
         """
         Close the database.
@@ -229,6 +251,7 @@ class TinyDB(TableBase):
         self._opened = False
         self.storage.close()
 
+    # lemma: verified
     def __enter__(self):
         """
         Use the database as a context manager.
@@ -241,6 +264,8 @@ class TinyDB(TableBase):
         """
         return self
 
+    # lemma: unconfined
+    # Closes storage on context exit if self._opened.
     def __exit__(self, *args):
         """
         Close the storage instance when leaving a context.
@@ -248,6 +273,8 @@ class TinyDB(TableBase):
         if self._opened:
             self.close()
 
+    # lemma: verified
+    # Forwards unknown attributes to the default table.
     def __getattr__(self, name):
         """
         Forward all unknown attribute calls to the default table instance.
@@ -257,6 +284,8 @@ class TinyDB(TableBase):
     # Here we forward magic methods to the default table instance. These are
     # not handled by __getattr__ so we need to forward them manually here
 
+    # lemma: verified
+    # lemma: ensures result >= 0
     def __len__(self):
         """
         Get the total number of documents in the default table.
@@ -267,6 +296,7 @@ class TinyDB(TableBase):
         """
         return len(self.table(self.default_table_name))
 
+    # lemma: verified
     def __iter__(self) -> Iterator[Document]:
         """
         Return an iterator for the default table's documents.

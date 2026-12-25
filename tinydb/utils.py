@@ -18,6 +18,9 @@ __all__ = ('LRUCache', 'freeze', 'with_typehint')
 _missing = object()
 
 
+# lemma: verified
+# lemma: pure
+# Returns baseclass during TYPE_CHECKING, otherwise object.
 def with_typehint(baseclass: type[T]):
     """
     Add type hints from a specified class to a base class:
@@ -54,33 +57,58 @@ class LRUCache(abc.MutableMapping, Generic[K, V]):
     be discarded.
     """
 
+    # lemma: verified
+    # lemma: stateful
+    # lemma: mutates self
     def __init__(self, capacity=None) -> None:
         self.capacity = capacity
         self.cache: OrderedDict[K, V] = OrderedDict()
 
+    # lemma: verified
+    # Returns list of cache keys in LRU-to-MRU order.
     @property
     def lru(self) -> list[K]:
         return list(self.cache.keys())
 
+    # lemma: verified
+    # lemma: ensures result >= 0
     @property
     def length(self) -> int:
         return len(self.cache)
 
+    # lemma: verified
+    # lemma: stateful
+    # lemma: mutates self
+    # Clears all cached entries (len becomes 0).
     def clear(self) -> None:
         self.cache.clear()
 
+    # lemma: verified
+    # lemma: ensures result >= 0
     def __len__(self) -> int:
         return self.length
 
+    # lemma: verified
     def __contains__(self, key: object) -> bool:
         return key in self.cache
 
+    # lemma: verified
+    # lemma: stateful
+    # lemma: mutates self
+    # Delegates to self.set(key, value).
     def __setitem__(self, key: K, value: V) -> None:
         self.set(key, value)
 
+    # lemma: verified
+    # lemma: stateful
+    # lemma: mutates self
     def __delitem__(self, key: K) -> None:
         del self.cache[key]
 
+    # lemma: verified
+    # lemma: stateful
+    # lemma: mutates self
+    # Moves accessed key to MRU end; raises KeyError if missing.
     def __getitem__(self, key) -> V:
         value = self.cache.get(key, _missing)
         if value is _missing:
@@ -90,9 +118,14 @@ class LRUCache(abc.MutableMapping, Generic[K, V]):
 
         return cast(V, value)
 
+    # lemma: verified
     def __iter__(self) -> Iterator[K]:
         return iter(self.cache)
 
+    # lemma: verified
+    # lemma: stateful
+    # lemma: mutates self
+    # Moves hit key to MRU end; returns default when absent.
     def get(self, key: K, default: Optional[D] = None) -> Optional[Union[V, D]]:
         value = self.cache.get(key, _missing)
 
@@ -103,6 +136,11 @@ class LRUCache(abc.MutableMapping, Generic[K, V]):
 
         return default
 
+    # lemma: verified
+    # lemma: stateful
+    # lemma: mutates self
+    # BUG FOUND (`if` instead of `while`): evicts at most 1 entry per insert; after
+    # shrinking self.capacity (e.g. 3 -> 1), inserting leaves len == 3 > capacity.
     def set(self, key: K, value: V):
         if key in self.cache:
             self.cache[key] = value
@@ -126,10 +164,14 @@ class FrozenDict(dict):
     class removes the mutability and implements the ``__hash__`` method.
     """
 
+    # lemma: verified
+    # Note: sorted(self.items()) raises TypeError on incomparable key types (e.g. int/str).
     def __hash__(self):
         # Calculate the has by hashing a tuple of all dict items
         return hash(tuple(sorted(self.items())))
 
+    # lemma: verified
+    # Always raises TypeError('object is immutable').
     def _immutable(self, *args, **kws):
         raise TypeError('object is immutable')
 
@@ -140,13 +182,19 @@ class FrozenDict(dict):
     setdefault = _immutable  # type: ignore
     popitem = _immutable
 
+    # lemma: verified
+    # Always raises TypeError('object is immutable').
     def update(self, e=None, **f):
         raise TypeError('object is immutable')
 
+    # lemma: verified
+    # Always raises TypeError('object is immutable').
     def pop(self, k, d=None):
         raise TypeError('object is immutable')
 
 
+# lemma: verified
+# Recursively converts dict/list/tuple/set to hashable immutable equivalents.
 def freeze(obj):
     """
     Freeze an object by making it immutable and thus hashable.
