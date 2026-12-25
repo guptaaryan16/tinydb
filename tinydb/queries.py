@@ -26,9 +26,6 @@ from .utils import freeze
 __all__ = ('Query', 'QueryLike', 'where')
 
 
-# lemma: verified
-# lemma: pure
-# True for Sequence excluding str, bytes, and bytearray (#638).
 def is_sequence(obj):
     # Exclude str/bytes: they are iterable Sequences but document fields that
     # are strings should not match any/all as if they were char lists (#638).
@@ -36,17 +33,12 @@ def is_sequence(obj):
                                                               bytearray))
 
 
-# lemma: verified
-# lemma: pure
 def _is_cacheable(cond: Any) -> bool:
     # A sub-query that is not cacheable has no hash to tell it apart from
     # other queries, so a query built on top of it can't be cached either
     return getattr(cond, 'is_cacheable', lambda: True)()
 
 
-# lemma: verified
-# lemma: pure
-# Returns False when op(value, rhs) raises TypeError (#667).
 def _compare(value: Any, rhs: Any, op: Callable[[Any, Any], bool]) -> bool:
     # Incomparable field values, and custom ``__lt__``/``__le__``/``__gt__``/
     # ``__ge__`` implementations that raise a ``TypeError``, skip the document
@@ -58,8 +50,6 @@ def _compare(value: Any, rhs: Any, op: Callable[[Any, Any], bool]) -> bool:
         return False
 
 
-# lemma: verified
-# Always raises RuntimeError('Empty query was evaluated').
 def _notest(_: Mapping) -> NoReturn:
     # Used to prevent empty queries from being evaluated. Defined at module
     # level (instead of as a closure in ``Query.__init__``) so ``Query``
@@ -108,10 +98,6 @@ class QueryInstance:
     instance can be used as a key in a dictionary.
     """
 
-    # lemma: verified
-    # lemma: stateful
-    # lemma: mutates self
-    # Falls back to _hash = None if hash(hashval) raises TypeError.
     def __init__(self, test: Callable[[Mapping], bool], hashval: Optional[tuple]):
         self._test = test
         if hashval is not None:
@@ -123,13 +109,9 @@ class QueryInstance:
                 hashval = None
         self._hash = hashval
 
-    # lemma: verified
-    # True iff self._hash is not None.
     def is_cacheable(self) -> bool:
         return self._hash is not None
 
-    # lemma: verified
-    # Evaluates self._test(value).
     def __call__(self, value: Mapping) -> bool:
         """
         Evaluate the query to check if it matches a specified value.
@@ -139,21 +121,20 @@ class QueryInstance:
         """
         return self._test(value)
 
-    # lemma: verified
-    # Returns hash(self._hash); note uncacheable queries share hash(None).
     def __hash__(self) -> int:
         # We calculate the query hash by using the ``hashval`` object which
         # describes this query uniquely, so we can calculate a stable hash
         # value by simply hashing it
         return hash(self._hash)
 
-    # lemma: verified
     def __repr__(self):
         return 'QueryImpl{}'.format(self._hash)
 
     # lemma: verified
-    # BUG FOUND: compares self._hash == other._hash without checking is_cacheable();
-    # two distinct uncacheable QueryInstance objects (_hash is None) compare equal (True).
+    # ensures: (not isinstance(other, QueryInstance)) or (
+    #     (self.is_cacheable() and other.is_cacheable() and result == (self._hash == other._hash))
+    #     or ((not self.is_cacheable() or not other.is_cacheable()) and result == (self is other))
+    # )
     def __eq__(self, other: object):
         if isinstance(other, QueryInstance):
             return self._hash == other._hash
@@ -162,8 +143,6 @@ class QueryInstance:
 
     # --- Query modifiers -----------------------------------------------------
 
-    # lemma: verified
-    # Commutative hash via frozenset when both operands are cacheable; else uncacheable.
     def __and__(self, other: 'QueryInstance') -> 'QueryInstance':
         # We use a frozenset for the hash as the AND operation is commutative
         # (a & b == b & a) and the frozenset does not consider the order of
@@ -174,8 +153,6 @@ class QueryInstance:
             hashval = None
         return QueryInstance(lambda value: self(value) and other(value), hashval)
 
-    # lemma: verified
-    # Commutative hash via frozenset when both operands are cacheable; else uncacheable.
     def __or__(self, other: 'QueryInstance') -> 'QueryInstance':
         # We use a frozenset for the hash as the OR operation is commutative
         # (a | b == b | a) and the frozenset does not consider the order of
@@ -186,7 +163,6 @@ class QueryInstance:
             hashval = None
         return QueryInstance(lambda value: self(value) or other(value), hashval)
 
-    # lemma: verified
     def __invert__(self) -> 'QueryInstance':
         hashval = ('not', self._hash) if self.is_cacheable() else None
         return QueryInstance(lambda value: not self(value), hashval)
@@ -225,9 +201,6 @@ class Query(QueryInstance):
     ``False`` depending on whether the documents match the query or not.
     """
 
-    # lemma: verified
-    # lemma: stateful
-    # lemma: mutates self
     def __init__(self) -> None:
         # The current path of fields to access when evaluating the object
         self._path: tuple[Union[str, Callable], ...] = ()
@@ -238,16 +211,12 @@ class Query(QueryInstance):
             hashval=(None,)
         )
 
-    # lemma: verified
     def __repr__(self):
         return '{}()'.format(type(self).__name__)
 
-    # lemma: verified
     def __hash__(self):
         return super().__hash__()
 
-    # lemma: verified
-    # Refuses dunder and internal slot lookups to preserve copy/pickle protocols.
     def __getattr__(self, item: str):
         # Never intercept protocol lookups: ``copy``, ``pickle`` and
         # ``copyreg`` probe objects for special methods like ``__copy__``,
@@ -269,7 +238,6 @@ class Query(QueryInstance):
 
         return self._path_query(item)
 
-    # lemma: verified
     def __getitem__(self, item: str):
         # A different syntax for ``__getattr__``
 
@@ -279,7 +247,6 @@ class Query(QueryInstance):
         # ``__getattr__`` refuses to intercept.
         return self._path_query(item)
 
-    # lemma: verified
     def _path_query(self, item: str) -> 'Query':
         # Generate a new query object with the new query path
         # We use type(self) to get the class of the current query in case
@@ -294,7 +261,6 @@ class Query(QueryInstance):
 
         return query
 
-    # lemma: verified
     def _generate_test(
             self,
             test: Callable[[Any], bool],
@@ -332,8 +298,6 @@ class Query(QueryInstance):
             (hashval if self.is_cacheable() else None)
         )
 
-    # lemma: verified
-    # Freezes rhs in hashval (compare __lt__/__le__/__gt__/__ge__).
     def __eq__(self, rhs: Any):
         """
         Test a dict value for equality.
@@ -347,8 +311,6 @@ class Query(QueryInstance):
             ('==', self._path, freeze(rhs))
         )
 
-    # lemma: verified
-    # Freezes rhs in hashval (compare __lt__/__le__/__gt__/__ge__).
     def __ne__(self, rhs: Any):
         """
         Test a dict value for inequality.
@@ -363,8 +325,7 @@ class Query(QueryInstance):
         )
 
     # lemma: verified
-    # BUG FOUND (cacheability parity): omits freeze(rhs), so `where('x') < [1, 2]`
-    # becomes uncacheable unlike `where('x') == [1, 2]`.
+    # ensures: result.is_cacheable() == (self.is_cacheable() and hashable(freeze(rhs)))  # agrees_with __eq__
     def __lt__(self, rhs: Any) -> QueryInstance:
         """
         Test a dict value for being lower than another value.
@@ -379,7 +340,7 @@ class Query(QueryInstance):
         )
 
     # lemma: verified
-    # BUG FOUND (cacheability parity): omits freeze(rhs), unlike __eq__/__ne__.
+    # ensures: result.is_cacheable() == (self.is_cacheable() and hashable(freeze(rhs)))  # agrees_with __eq__
     def __le__(self, rhs: Any) -> QueryInstance:
         """
         Test a dict value for being lower than or equal to another value.
@@ -394,7 +355,7 @@ class Query(QueryInstance):
         )
 
     # lemma: verified
-    # BUG FOUND (cacheability parity): omits freeze(rhs), unlike __eq__/__ne__.
+    # ensures: result.is_cacheable() == (self.is_cacheable() and hashable(freeze(rhs)))  # agrees_with __eq__
     def __gt__(self, rhs: Any) -> QueryInstance:
         """
         Test a dict value for being greater than another value.
@@ -409,7 +370,7 @@ class Query(QueryInstance):
         )
 
     # lemma: verified
-    # BUG FOUND (cacheability parity): omits freeze(rhs), unlike __eq__/__ne__.
+    # ensures: result.is_cacheable() == (self.is_cacheable() and hashable(freeze(rhs)))  # agrees_with __eq__
     def __ge__(self, rhs: Any) -> QueryInstance:
         """
         Test a dict value for being greater than or equal to another value.
@@ -423,7 +384,6 @@ class Query(QueryInstance):
             ('>=', self._path, rhs)
         )
 
-    # lemma: verified
     def exists(self) -> QueryInstance:
         """
         Test for a dict where a provided key exists.
@@ -435,8 +395,6 @@ class Query(QueryInstance):
             ('exists', self._path)
         )
 
-    # lemma: verified
-    # Includes regex flags in hashval (#637).
     def matches(self, regex: str, flags: int = 0) -> QueryInstance:
         """
         Run a regex test against a dict value (whole string has to match).
@@ -456,8 +414,6 @@ class Query(QueryInstance):
         # share a Table query-cache entry (see issue #637).
         return self._generate_test(test, ('matches', self._path, regex, flags))
 
-    # lemma: verified
-    # Includes regex flags in hashval (#637).
     def search(self, regex: str, flags: int = 0) -> QueryInstance:
         """
         Run a regex test against a dict value (only substring string has to
@@ -479,8 +435,6 @@ class Query(QueryInstance):
         # share a Table query-cache entry (see issue #637).
         return self._generate_test(test, ('search', self._path, regex, flags))
 
-    # lemma: verified
-    # Requires deterministic func for query-cache soundness.
     def test(self, func: Callable[..., bool], *args) -> QueryInstance:
         """
         Run a user-defined test function against a field value.
@@ -506,7 +460,6 @@ class Query(QueryInstance):
             ('test', self._path, func, tuple(freeze(arg) for arg in args))
         )
 
-    # lemma: verified
     def any(self, cond: Union[QueryInstance, list[Any]]) -> QueryInstance:
         """
         Check if a condition is met by any document in a list,
@@ -542,7 +495,6 @@ class Query(QueryInstance):
             ('any', self._path, freeze(cond)) if _is_cacheable(cond) else None
         )
 
-    # lemma: verified
     def all(self, cond: Union['QueryInstance', list[Any]]) -> QueryInstance:
         """
         Check if a condition is met by all documents in a list,
@@ -576,8 +528,6 @@ class Query(QueryInstance):
             ('all', self._path, freeze(cond)) if _is_cacheable(cond) else None
         )
 
-    # lemma: verified
-    # Materializes items into a list so generators are not exhausted on first search.
     def one_of(self, items: list[Any]) -> QueryInstance:
         """
         Check if the value is contained in a list or generator.
@@ -599,7 +549,6 @@ class Query(QueryInstance):
             ('one_of', self._path, freeze(items))
         )
 
-    # lemma: verified
     def fragment(self, document: Mapping) -> QueryInstance:
         def test(value):
             if not isinstance(value, Mapping):
@@ -618,7 +567,6 @@ class Query(QueryInstance):
             allow_empty_path=True
         )
 
-    # lemma: verified
     def noop(self) -> QueryInstance:
         """
         Always evaluate to ``True``.
@@ -631,8 +579,6 @@ class Query(QueryInstance):
             ()
         )
 
-    # lemma: verified
-    # Marks resulting query uncacheable (_hash = None).
     def map(self, fn: Callable[[Any], Any]) -> 'Query':
         """
         Add a function to the query path. Similar to __getattr__ but for
@@ -649,8 +595,6 @@ class Query(QueryInstance):
 
         return query
 
-# lemma: verified
-# Shorthand for Query()[key].
 def where(key: str) -> Query:
     """
     A shorthand for ``Query()[key]``

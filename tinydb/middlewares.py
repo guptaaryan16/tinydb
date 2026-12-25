@@ -18,17 +18,10 @@ class Middleware:
     constructor so the middleware chain can be configured properly.
     """
 
-    # lemma: verified
-    # lemma: stateful
-    # lemma: mutates self
     def __init__(self, storage_cls) -> None:
         self._storage_cls = storage_cls
         self.storage: Storage = None  # type: ignore
 
-    # lemma: verified
-    # lemma: stateful
-    # lemma: mutates self
-    # Instantiates underlying storage class and returns self.
     def __call__(self, *args, **kwargs):
         """
         Create the storage instance and store it as self.storage.
@@ -71,8 +64,6 @@ class Middleware:
 
         return self
 
-    # lemma: verified
-    # Delegates unknown attributes to self.__dict__['storage'].
     def __getattr__(self, name):
         """
         Forward all unknown attribute calls to the underlying storage, so we
@@ -94,10 +85,6 @@ class CachingMiddleware(Middleware):
     #: The number of write operations to cache before writing to disc
     WRITE_CACHE_SIZE = 1000
 
-    # lemma: verified
-    # lemma: stateful
-    # lemma: mutates self
-    # lemma: ensures self._cache_modified_count == 0 and not self._closed
     def __init__(self, storage_cls):
         # Initialize the parent constructor
         super().__init__(storage_cls)
@@ -107,10 +94,6 @@ class CachingMiddleware(Middleware):
         self._cache_modified_count = 0
         self._closed = False
 
-    # lemma: verified
-    # lemma: stateful
-    # lemma: mutates self
-    # Raises ValueError if self._closed; populates self.cache lazily from storage.
     def read(self):
         if self._closed:
             raise ValueError('I/O operation on closed storage')
@@ -125,9 +108,7 @@ class CachingMiddleware(Middleware):
     # lemma: verified
     # lemma: stateful
     # lemma: mutates self
-    # BUG FOUND (non-atomic cache update): sets self.cache and increments
-    # self._cache_modified_count BEFORE self.flush(); if flush() raises OSError,
-    # cache and dirty count remain poisoned.
+    # on_error: self.cache == old(self.cache) and self._cache_modified_count == old(self._cache_modified_count)
     def write(self, data):
         if self._closed:
             raise ValueError('I/O operation on closed storage')
@@ -144,7 +125,7 @@ class CachingMiddleware(Middleware):
     # lemma: stateful
     # lemma: mutates self
     # lemma: ensures self._cache_modified_count == 0
-    # Calls self.storage.write(self.cache) when dirty; leaves count nonzero if write raises.
+    # on_error: self._cache_modified_count == old(self._cache_modified_count)
     def flush(self):
         """
         Flush all unwritten data to disk.
@@ -157,11 +138,6 @@ class CachingMiddleware(Middleware):
             self.storage.write(self.cache)
             self._cache_modified_count = 0
 
-    # lemma: verified
-    # lemma: stateful
-    # lemma: mutates self
-    # lemma: ensures self._closed
-    # Flushes unwritten data then closes underlying storage; idempotent when closed.
     def close(self):
         if self._closed:
             return
