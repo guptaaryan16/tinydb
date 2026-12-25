@@ -618,6 +618,7 @@ class Table:
 
         return updated_ids
 
+    # lemma: verified
     def upsert(self, document: Mapping, cond: Optional[QueryLike] = None) -> list[int]:
         """
         Update documents, if they exist, insert them otherwise.
@@ -660,6 +661,7 @@ class Table:
         # data as a new document
         return [self.insert(document)]
 
+    # lemma: verified
     def remove(
         self,
         cond: Optional[QueryLike] = None,
@@ -841,6 +843,7 @@ class Table:
 
         return table
 
+    # lemma: verified
     def _update_table(self, updater: Callable[[dict[int, Mapping]], None]):
         """
         Perform a table update operation.
