@@ -81,6 +81,8 @@ class QueryLike(Protocol):
     def __hash__(self) -> int: ...
 
 
+# lemma: state _hash: int | None
+# lemma: opaque _test
 class QueryInstance:
     """
     A query instance.
@@ -130,12 +132,7 @@ class QueryInstance:
     def __repr__(self):
         return 'QueryImpl{}'.format(self._hash)
 
-    # Boundary: unverified body (uses dynamic hash()/lambda/QueryInstance equality; covered by pytest)
-    # lemma: trusted
-    # ensures: (not isinstance(other, QueryInstance)) or (
-    #     (self.is_cacheable() and other.is_cacheable() and result == (self._hash == other._hash))
-    #     or ((not self.is_cacheable() or not other.is_cacheable()) and result == (self is other))
-    # )
+    # lemma: ensures (not isinstance(other, QueryInstance) and not result) or (isinstance(other, QueryInstance) and (self._hash is None or other._hash is None) and result == (self is other)) or (isinstance(other, QueryInstance) and self._hash is not None and other._hash is not None and result == (self._hash == other._hash))
     def __eq__(self, other: object):
         if isinstance(other, QueryInstance):
             if self._hash is None or other._hash is None:
