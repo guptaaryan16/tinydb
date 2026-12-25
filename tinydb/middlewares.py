@@ -76,7 +76,7 @@ class Middleware:
 # lemma: state _cache_modified_count: int
 # lemma: state _closed: bool
 # lemma: state WRITE_CACHE_SIZE: int
-# lemma: opaque cache
+# lemma: opaque cache, storage
 # lemma: invariant self._cache_modified_count >= 0
 # lemma: invariant self.WRITE_CACHE_SIZE > 0
 class CachingMiddleware(Middleware):
@@ -128,8 +128,9 @@ class CachingMiddleware(Middleware):
         if self._cache_modified_count >= self.WRITE_CACHE_SIZE:
             self.flush()
 
-    # lemma: trusted
+    # lemma: stateful
     # lemma: mutates self
+    # lemma: assumes_call self.storage.write raises OSError
     # lemma: raises OSError
     # lemma: raises ValueError
     # lemma: ensures self._cache_modified_count == 0
