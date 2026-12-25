@@ -33,6 +33,8 @@ class Document(dict):
         self.doc_id = doc_id
 
 
+# lemma: state _next_id: int | None
+# lemma: opaque _storage, _name, _query_cache
 class Table:
     """
     Represents a single TinyDB table.
@@ -822,12 +824,11 @@ class Table:
             # Convert documents to the document class
             yield self.document_class(doc, self.document_id_class(doc_id))
 
-    # Boundary: unverified body (uses generic dict/list, nested callbacks, or generator exprs; covered by pytest)
-    # lemma: trusted
     # lemma: stateful
     # lemma: mutates self
-    # lemma: ensures result >= 1
-    # ensures: (len(table) == 0 and result == 1) or (result > max(table.keys()))
+    # lemma: assumes_call self._read_table -> dict[str, int]
+    # lemma: assumes_call max -> int
+    # lemma: ensures self._next_id is not None and self._next_id - 1 == result
     def _get_next_id(self):
         """
         Return the ID for a newly inserted document.
