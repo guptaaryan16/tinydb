@@ -177,6 +177,7 @@ class TinyDB(TableBase):
 
     # lemma: stateful
     # lemma: mutates self
+    # lemma: opaque_locals updated
     # lemma: assumes_call self.storage.read -> set[str] | None
     # lemma: assumes_call self.storage.write raises OSError
     # lemma: raises OSError
@@ -202,11 +203,12 @@ class TinyDB(TableBase):
                 del self._tables[name]
             return
 
-        # Remove the table from the data dict
-        del data[name]
+        # Remove the table from a copy so storages returning a live dict
+        # (like MemoryStorage) are not mutated before write() succeeds.
+        updated = {key: value for key, value in data.items() if key != name}
 
         # Store the updated data back to the storage
-        self.storage.write(data)
+        self.storage.write(updated)
 
         # If the table is currently opened, forget the table class instance
         if name in self._tables:

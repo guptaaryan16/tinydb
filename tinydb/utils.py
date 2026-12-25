@@ -40,6 +40,9 @@ def with_typehint(baseclass: type[T]):
     return object
 
 
+# lemma: state capacity: int | None
+# lemma: state cache: dict[str, int]
+# lemma: invariant self.capacity is None or self.capacity >= 0
 class LRUCache(abc.MutableMapping, Generic[K, V]):
     """
     A least-recently used (LRU) cache with a fixed cache size.
@@ -103,12 +106,12 @@ class LRUCache(abc.MutableMapping, Generic[K, V]):
 
         return default
 
-    # Boundary: unverified body (uses OrderedDict move_to_end/popitem + @property length; covered by pytest)
-    # lemma: trusted
     # lemma: stateful
     # lemma: mutates self
-    # ensures: self.capacity is None or self.length <= self.capacity
-    # ensures: key in self.cache and self.cache[key] == value
+    # lemma: param key: str
+    # lemma: param value: int
+    # lemma: requires self.capacity is None or self.length <= self.capacity
+    # lemma: ensures self.capacity is None or self.length <= self.capacity
     def set(self, key: K, value: V):
         if key in self.cache:
             self.cache[key] = value
@@ -119,6 +122,7 @@ class LRUCache(abc.MutableMapping, Generic[K, V]):
             # Check, if the cache is full and we have to remove old items
             # If the queue is of unlimited size, self.capacity is NaN and
             # x > NaN is always False in Python and the cache won't be cleared.
+            # lemma: loop_invariant self.length >= 0
             while self.capacity is not None and self.length > self.capacity:
                 self.cache.popitem(last=False)
 

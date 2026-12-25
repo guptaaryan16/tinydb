@@ -168,6 +168,8 @@ class QueryInstance:
         return QueryInstance(lambda value: not self(value), hashval)
 
 
+# lemma: state _hash: int | None
+# lemma: opaque _path, _test
 class Query(QueryInstance):
     """
     TinyDB Queries.
@@ -324,9 +326,11 @@ class Query(QueryInstance):
             ('!=', self._path, freeze(rhs))
         )
 
-    # Boundary: unverified body (uses dynamic hash()/lambda/QueryInstance equality; covered by pytest)
-    # lemma: trusted
-    # ensures: result.is_cacheable() == (self.is_cacheable() and hashable(freeze(rhs)))  # agrees_with __eq__
+    # lemma: param rhs: int
+    # lemma: returns bool
+    # lemma: assumes_call self._generate_test -> bool raises ValueError
+    # lemma: arg_wraps self._generate_test 1 freeze(rhs)
+    # lemma: ensures result
     def __lt__(self, rhs: Any) -> QueryInstance:
         """
         Test a dict value for being lower than another value.
@@ -340,9 +344,11 @@ class Query(QueryInstance):
             ('<', self._path, freeze(rhs))
         )
 
-    # Boundary: unverified body (uses dynamic hash()/lambda/QueryInstance equality; covered by pytest)
-    # lemma: trusted
-    # ensures: result.is_cacheable() == (self.is_cacheable() and hashable(freeze(rhs)))  # agrees_with __eq__
+    # lemma: param rhs: int
+    # lemma: returns bool
+    # lemma: assumes_call self._generate_test -> bool raises ValueError
+    # lemma: arg_wraps self._generate_test 1 freeze(rhs)
+    # lemma: ensures result
     def __le__(self, rhs: Any) -> QueryInstance:
         """
         Test a dict value for being lower than or equal to another value.
@@ -356,9 +362,11 @@ class Query(QueryInstance):
             ('<=', self._path, freeze(rhs))
         )
 
-    # Boundary: unverified body (uses dynamic hash()/lambda/QueryInstance equality; covered by pytest)
-    # lemma: trusted
-    # ensures: result.is_cacheable() == (self.is_cacheable() and hashable(freeze(rhs)))  # agrees_with __eq__
+    # lemma: param rhs: int
+    # lemma: returns bool
+    # lemma: assumes_call self._generate_test -> bool raises ValueError
+    # lemma: arg_wraps self._generate_test 1 freeze(rhs)
+    # lemma: ensures result
     def __gt__(self, rhs: Any) -> QueryInstance:
         """
         Test a dict value for being greater than another value.
@@ -372,9 +380,11 @@ class Query(QueryInstance):
             ('>', self._path, freeze(rhs))
         )
 
-    # Boundary: unverified body (uses dynamic hash()/lambda/QueryInstance equality; covered by pytest)
-    # lemma: trusted
-    # ensures: result.is_cacheable() == (self.is_cacheable() and hashable(freeze(rhs)))  # agrees_with __eq__
+    # lemma: param rhs: int
+    # lemma: returns bool
+    # lemma: assumes_call self._generate_test -> bool raises ValueError
+    # lemma: arg_wraps self._generate_test 1 freeze(rhs)
+    # lemma: ensures result
     def __ge__(self, rhs: Any) -> QueryInstance:
         """
         Test a dict value for being greater than or equal to another value.

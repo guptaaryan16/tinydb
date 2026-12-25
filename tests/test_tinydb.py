@@ -997,3 +997,37 @@ def test_lambda_query():
     query.is_cacheable = lambda: False
     assert db.search(query) == [{'foo': 'bar'}]
     assert not db._query_cache
+
+
+def test_drop_table_preserves_cache_on_write_error():
+    db = TinyDB(storage=MemoryStorage)
+    tbl = db.table('users')
+    tbl.insert({'name': 'alice'})
+
+    original_write = db.storage.write
+
+    def failing_write(data):
+        raise OSError('disk full')
+
+    db.storage.write = failing_write
+    with pytest.raises(OSError, match='disk full'):
+        db.drop_table('users')
+
+    db.storage.write = original_write
+    assert 'users' in db._tables
+    assert db.table('users') is tbl
+    assert 'users' in db.tables()
+
+
+def test_get_doc_ids_coerces_like_doc_id():
+    db = TinyDB(storage=MemoryStorage)
+    doc_id = db.insert({'a': 1})
+    assert doc_id == 1
+
+    assert db.get(doc_id='01') == {'a': 1}
+    assert db.get(doc_ids=['01']) == [{'a': 1}]
+    assert db.get(doc_id=True) is None
+    assert db.get(doc_ids=[True]) == []
+    assert db.get(doc_id=1.0) is None
+    assert db.get(doc_ids=[1.0]) == []
+

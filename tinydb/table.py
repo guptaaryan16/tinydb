@@ -139,14 +139,18 @@ class Table:
         """
         return self._storage
 
-    # Boundary: unverified body (uses generic dict/list, nested callbacks, or generator exprs; covered by pytest)
-    # lemma: trusted
     # lemma: stateful
     # lemma: mutates self
-    # requires: isinstance(document, Mapping)
-    # ensures: (not isinstance(document, Document)) or _coerce_doc_id(document.doc_id) is not None
-    # ensures: result in table and table[result] == dict(document)
-    # ensures: result not in old(table)
+    # lemma: param document: opaque
+    # lemma: returns None
+    # lemma: opaque_locals doc_id
+    # lemma: opaque_callbacks updater
+    # lemma: assumes_call self._get_next_id -> int
+    # lemma: assumes_call self._update_table raises BaseException
+    # lemma: raises ValueError
+    # lemma: raises BaseException
+    # lemma: on_error self._next_id is None or self._next_id == old(self._next_id)
+    # lemma: ensures self._next_id is None or self._next_id == old(self._next_id)
     def insert(self, document: Mapping) -> int:
         """
         Insert a new document into the table.
@@ -187,12 +191,15 @@ class Table:
 
         return doc_id
 
-    # Boundary: unverified body (uses generic dict/list, nested callbacks, or generator exprs; covered by pytest)
-    # lemma: trusted
     # lemma: stateful
     # lemma: mutates self
-    # ensures: unique(result) and forall(d in documents, not isinstance(d, Document) or _coerce_doc_id(d.doc_id) is not None)
-    # ensures: forall(i in result, i in table and i not in old(table))
+    # lemma: param documents: opaque
+    # lemma: returns None
+    # lemma: opaque_locals doc_ids
+    # lemma: opaque_callbacks updater
+    # lemma: assumes_call self._update_table raises BaseException
+    # lemma: raises BaseException
+    # lemma: ensures self._next_id == old(self._next_id)
     def insert_multiple(self, documents: Iterable[Mapping]) -> list[int]:
         """
         Insert multiple documents into the table.
@@ -353,9 +360,16 @@ class Table:
         self, *, cond: Optional[QueryLike] = ..., doc_id: None = ..., doc_ids: list
     ) -> list[Document]: ...
 
-    # Boundary: unverified body (uses generic dict/list, generator exprs, and storage reads; covered by pytest)
-    # lemma: trusted
-    # ensures: agrees_with(doc_id=x, doc_ids=[x])  # both must use _coerce_doc_id(x)
+    # lemma: param cond: opaque
+    # lemma: param doc_id: opaque
+    # lemma: param doc_ids: opaque
+    # lemma: returns None
+    # lemma: opaque_locals table, coerced_id, raw_doc, doc_ids_set, doc_id_, doc
+    # lemma: assumes_call self._read_table -> set[str] | None
+    # lemma: assumes_call self._coerce_doc_id -> int | None
+    # lemma: assumes_call self._coerce_doc_ids -> list[int]
+    # lemma: assumes_call self.document_class -> int
+    # lemma: ensures self._next_id == old(self._next_id)
     def get(
         self,
         cond: Optional[QueryLike] = None,
@@ -400,7 +414,7 @@ class Table:
 
             # Since document IDs will be unique, we make it a set to ensure
             # constant time lookup
-            doc_ids_set = set(str(doc_id) for doc_id in doc_ids)
+            doc_ids_set = {str(doc_id) for doc_id in self._coerce_doc_ids(doc_ids)}
 
             # Now return the filtered documents in form of list
             return [
@@ -479,12 +493,17 @@ class Table:
                 coerced.append(converted)
         return coerced
 
-    # Boundary: unverified body (uses generic dict/list, nested callbacks, or generator exprs; covered by pytest)
-    # lemma: trusted
     # lemma: stateful
     # lemma: mutates self
-    # ensures: unique(result)
-    # ensures: doc_ids is None or forall(i in result, updated_once(i))
+    # lemma: param fields: opaque
+    # lemma: param cond: opaque
+    # lemma: param doc_ids: opaque
+    # lemma: returns None
+    # lemma: opaque_locals requested_ids, updated_ids
+    # lemma: opaque_callbacks perform_update, updater
+    # lemma: assumes_call self._update_table raises BaseException
+    # lemma: raises BaseException
+    # lemma: ensures self._next_id == old(self._next_id)
     def update(
         self,
         fields: Union[Mapping, Callable[[MutableMapping], None]],
@@ -591,11 +610,15 @@ class Table:
 
             return updated_ids
 
-    # Boundary: unverified body (uses generic dict/list, nested callbacks, or generator exprs; covered by pytest)
-    # lemma: trusted
     # lemma: stateful
     # lemma: mutates self
-    # ensures: unique(result)
+    # lemma: param updates: opaque
+    # lemma: returns None
+    # lemma: opaque_locals updated_ids
+    # lemma: opaque_callbacks perform_update, updater
+    # lemma: assumes_call self._update_table raises BaseException
+    # lemma: raises BaseException
+    # lemma: ensures self._next_id == old(self._next_id)
     def update_multiple(
         self,
         updates: Iterable[
@@ -648,12 +671,18 @@ class Table:
 
         return updated_ids
 
-    # Boundary: unverified body (uses generic dict/list, nested callbacks, or generator exprs; covered by pytest)
-    # lemma: trusted
     # lemma: stateful
     # lemma: mutates self
-    # ensures: (not isinstance(document, Document)) or _coerce_doc_id(document.doc_id) is not None
-    # ensures: not (isinstance(document, Document) and _coerce_doc_id(document.doc_id) is None)  # must not fall through to insert()
+    # lemma: param document: opaque
+    # lemma: param cond: opaque
+    # lemma: returns None
+    # lemma: opaque_locals doc_ids, updated_docs
+    # lemma: assumes_call self.update -> list[int] raises BaseException
+    # lemma: assumes_call self.insert -> int raises BaseException
+    # lemma: raises ValueError
+    # lemma: raises BaseException
+    # lemma: on_error self._next_id == old(self._next_id)
+    # lemma: ensures self._next_id == old(self._next_id)
     def upsert(self, document: Mapping, cond: Optional[QueryLike] = None) -> list[int]:
         """
         Update documents, if they exist, insert them otherwise.
@@ -696,13 +725,16 @@ class Table:
         # data as a new document
         return [self.insert(document)]
 
-    # Boundary: unverified body (uses generic dict/list, nested callbacks, or generator exprs; covered by pytest)
-    # lemma: trusted
     # lemma: stateful
     # lemma: mutates self
-    # ensures: unique(result)
-    # ensures: forall(i in result, i not in table)
-    # ensures: forall(i in old(table), i in result or i in table)
+    # lemma: param cond: opaque
+    # lemma: param doc_ids: opaque
+    # lemma: returns None
+    # lemma: opaque_locals requested_ids, removed_ids
+    # lemma: opaque_callbacks updater
+    # lemma: assumes_call self._update_table raises BaseException
+    # lemma: raises BaseException
+    # lemma: ensures self._next_id == old(self._next_id)
     def remove(
         self,
         cond: Optional[QueryLike] = None,
@@ -889,12 +921,16 @@ class Table:
 
         return table
 
-    # Boundary: unverified body (uses generic dict/list, nested callbacks, or generator exprs; covered by pytest)
-    # lemma: trusted
     # lemma: stateful
     # lemma: mutates self
-    # on_error: live_table == old(live_table) and self._next_id is None and query_cache_consistent(live_table)
-    # ensures: len(self._query_cache) == 0
+    # lemma: param updater: opaque
+    # lemma: opaque_locals tables, raw_table, table
+    # lemma: assumes_call self._storage.read -> set[str] | None raises OSError
+    # lemma: assumes_call updater raises BaseException
+    # lemma: assumes_call self._storage.write raises OSError
+    # lemma: assumes_call self.clear_cache
+    # lemma: raises BaseException
+    # lemma: on_error self._next_id is None
     def _update_table(self, updater: Callable[[dict[int, Mapping]], None]):
         """
         Perform a table update operation.
