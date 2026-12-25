@@ -661,3 +661,11 @@ def test_query_dunder_probe():
     # ``__getattr__`` used to return a query path object for those names.
     assert not hasattr(Query().value, '__deepcopy__')
     assert not hasattr(Query().value, '__setstate__')
+
+
+def test_query_ordering_ops_freeze_rhs_for_caching():
+    assert (where('x') < [1, 2]).is_cacheable()
+    assert (where('x') <= [1, 2]).is_cacheable()
+    assert (where('x') > [1, 2]).is_cacheable()
+    assert (where('x') >= [1, 2]).is_cacheable()
+    assert (where('x') < {'a': 1}).is_cacheable()
