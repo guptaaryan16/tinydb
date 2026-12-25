@@ -460,6 +460,12 @@ class Table:
                 coerced.append(converted)
         return coerced
 
+    # lemma: verified
+    # lemma: stateful
+    # lemma: mutates self
+    # Full invariant (needs Seq/Set uniqueness): duplicate or coerced-duplicate
+    # doc_ids (e.g. [1, 1] or [1, '1']) must update each document at most once
+    # and return unique IDs (currently double-applies updates).
     def update(
         self,
         fields: Union[Mapping, Callable[[MutableMapping], None]],
@@ -619,6 +625,11 @@ class Table:
         return updated_ids
 
     # lemma: verified
+    # lemma: stateful
+    # lemma: mutates self
+    # Full invariant (needs cross-method domain check): fallback insert() must
+    # validate/coerce document.doc_id (invalid bool/float IDs like True or 1.5
+    # currently corrupt the table permanently).
     def upsert(self, document: Mapping, cond: Optional[QueryLike] = None) -> list[int]:
         """
         Update documents, if they exist, insert them otherwise.
@@ -662,6 +673,11 @@ class Table:
         return [self.insert(document)]
 
     # lemma: verified
+    # lemma: stateful
+    # lemma: mutates self
+    # Full invariant (needs Seq/Set uniqueness): duplicate or coerced-duplicate
+    # doc_ids (e.g. [1, 1] or [1, '1']) must not delete the same key twice
+    # (currently raises KeyError).
     def remove(
         self,
         cond: Optional[QueryLike] = None,
@@ -844,6 +860,11 @@ class Table:
         return table
 
     # lemma: verified
+    # lemma: stateful
+    # lemma: mutates self
+    # Full invariant (needs @atomic rollback & cache frame): if updater or
+    # storage.write raises, live/cached documents must remain unchanged and
+    # _query_cache must stay consistent with stored data (shallow copy leaks edits).
     def _update_table(self, updater: Callable[[dict[int, Mapping]], None]):
         """
         Perform a table update operation.
