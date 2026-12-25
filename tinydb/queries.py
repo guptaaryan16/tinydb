@@ -111,6 +111,7 @@ class QueryInstance:
                 hashval = None
         self._hash = hashval
 
+    # lemma: ensures result == (self._hash is not None)
     def is_cacheable(self) -> bool:
         return self._hash is not None
 

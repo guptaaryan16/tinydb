@@ -163,6 +163,7 @@ class JSONStorage(Storage):
         self._handle.truncate()
 
 
+# lemma: state memory: set[str] | None
 class MemoryStorage(Storage):
     """
     Store the data as JSON in memory.
@@ -176,8 +177,14 @@ class MemoryStorage(Storage):
         super().__init__()
         self.memory = None
 
+    # lemma: returns set[str] | None
+    # lemma: ensures result == self.memory
     def read(self) -> Optional[dict[str, dict[str, Any]]]:
         return self.memory
 
+    # lemma: stateful
+    # lemma: mutates self
+    # lemma: param data: set[str] | None
+    # lemma: ensures self.memory == data
     def write(self, data: dict[str, dict[str, Any]]):
         self.memory = data

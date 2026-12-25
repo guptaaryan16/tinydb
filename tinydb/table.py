@@ -34,7 +34,8 @@ class Document(dict):
 
 
 # lemma: state _next_id: int | None
-# lemma: opaque _storage, _name, _query_cache
+# lemma: state _query_cache: dict[str, int]
+# lemma: opaque _storage, _name
 class Table:
     """
     Represents a single TinyDB table.
@@ -810,6 +811,11 @@ class Table:
 
         raise RuntimeError('Use truncate() to remove all documents')
 
+    # lemma: stateful
+    # lemma: mutates self
+    # lemma: assumes_call self._update_table raises BaseException
+    # lemma: raises BaseException
+    # lemma: ensures self._next_id is None
     def truncate(self) -> None:
         """
         Truncate the table by removing all documents.
@@ -830,6 +836,9 @@ class Table:
 
         return len(self.search(cond))
 
+    # lemma: stateful
+    # lemma: mutates self
+    # lemma: ensures len(self._query_cache) == 0 and self._next_id == old(self._next_id)
     def clear_cache(self) -> None:
         """
         Clear the query cache.
@@ -928,8 +937,8 @@ class Table:
     # lemma: assumes_call self._storage.read -> set[str] | None raises OSError
     # lemma: assumes_call updater raises BaseException
     # lemma: assumes_call self._storage.write raises OSError
-    # lemma: assumes_call self.clear_cache
     # lemma: raises BaseException
+    # lemma: ensures len(self._query_cache) == 0
     # lemma: on_error self._next_id is None
     def _update_table(self, updater: Callable[[dict[int, Mapping]], None]):
         """

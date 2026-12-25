@@ -69,18 +69,34 @@ class LRUCache(abc.MutableMapping, Generic[K, V]):
     def length(self) -> int:
         return len(self.cache)
 
+    # lemma: stateful
+    # lemma: mutates self
+    # lemma: ensures self.length == 0
     def clear(self) -> None:
         self.cache.clear()
 
+    # lemma: ensures result == self.length
     def __len__(self) -> int:
         return self.length
 
+    # lemma: param key: str
+    # lemma: ensures result == (key in self.cache)
     def __contains__(self, key: object) -> bool:
         return key in self.cache
 
+    # lemma: stateful
+    # lemma: mutates self
+    # lemma: param key: str
+    # lemma: param value: int
+    # lemma: requires self.capacity is None or self.length <= self.capacity
+    # lemma: ensures self.capacity is None or self.length <= self.capacity
     def __setitem__(self, key: K, value: V) -> None:
         self.set(key, value)
 
+    # lemma: stateful
+    # lemma: mutates self
+    # lemma: param key: str
+    # lemma: ensures key not in self.cache
     def __delitem__(self, key: K) -> None:
         del self.cache[key]
 

@@ -79,6 +79,7 @@ class Middleware:
 # lemma: opaque cache, storage
 # lemma: invariant self._cache_modified_count >= 0
 # lemma: invariant self.WRITE_CACHE_SIZE > 0
+# lemma: invariant (not self._closed) or self._cache_modified_count == 0
 class CachingMiddleware(Middleware):
     """
     Add some caching to TinyDB.
@@ -155,6 +156,12 @@ class CachingMiddleware(Middleware):
             self.storage.write(self.cache)
             self._cache_modified_count = 0
 
+    # lemma: stateful
+    # lemma: mutates self
+    # lemma: assumes_call self.storage.close
+    # lemma: raises OSError
+    # lemma: raises ValueError
+    # lemma: ensures self._closed and self._cache_modified_count == 0
     def close(self):
         if self._closed:
             return
