@@ -109,13 +109,21 @@ class CachingMiddleware(Middleware):
         if self._closed:
             raise ValueError('I/O operation on closed storage')
 
+        previous_cache = self.cache
+        previous_count = self._cache_modified_count
+
         # Store data in cache
         self.cache = data
         self._cache_modified_count += 1
 
         # Check if we need to flush the cache
         if self._cache_modified_count >= self.WRITE_CACHE_SIZE:
-            self.flush()
+            try:
+                self.flush()
+            except BaseException:
+                self.cache = previous_cache
+                self._cache_modified_count = previous_count
+                raise
 
     def flush(self):
         """
