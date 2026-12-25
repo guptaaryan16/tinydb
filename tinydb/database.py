@@ -14,6 +14,8 @@ from .utils import with_typehint
 TableBase: type[Table] = with_typehint(Table)
 
 
+# lemma: state _tables: set[str]
+# lemma: opaque _storage
 class TinyDB(TableBase):
     """
     The main class of TinyDB.
@@ -173,11 +175,12 @@ class TinyDB(TableBase):
         # create new table instances when a table is accessed again.
         self._tables.clear()
 
-    # Boundary: unverified body (uses storage.read() return value + dynamic dict del; covered by pytest)
-    # lemma: trusted
     # lemma: stateful
     # lemma: mutates self
-    # on_error: (name in old(self._tables)) == (name in self._tables) and (name in old(storage)) == (name in storage)
+    # lemma: assumes_call self.storage.read -> set[str] | None
+    # lemma: assumes_call self.storage.write raises OSError
+    # lemma: raises OSError
+    # lemma: on_error (name in self._tables) == (name in old(self._tables))
     def drop_table(self, name: str) -> None:
         """
         Drop a specific table from the database. **CANNOT BE REVERSED!**
@@ -185,19 +188,18 @@ class TinyDB(TableBase):
         :param name: The name of the table to drop.
         """
 
-        # If the table is currently opened, we need to forget the table class
-        # instance
-        if name in self._tables:
-            del self._tables[name]
-
         data = self.storage.read()
 
         # The database is uninitialized, there's nothing to do
         if data is None:
+            if name in self._tables:
+                del self._tables[name]
             return
 
         # The table does not exist, there's nothing to do
         if name not in data:
+            if name in self._tables:
+                del self._tables[name]
             return
 
         # Remove the table from the data dict
@@ -205,6 +207,10 @@ class TinyDB(TableBase):
 
         # Store the updated data back to the storage
         self.storage.write(data)
+
+        # If the table is currently opened, forget the table class instance
+        if name in self._tables:
+            del self._tables[name]
 
     @property
     def storage(self) -> Storage:
