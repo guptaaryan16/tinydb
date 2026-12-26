@@ -15,7 +15,7 @@ TableBase: type[Table] = with_typehint(Table)
 
 
 # lemma: state _tables: set[str]
-# lemma: opaque _storage
+# lemma: opaque _storage: Storage
 class TinyDB(TableBase):
     """
     The main class of TinyDB.
@@ -178,8 +178,6 @@ class TinyDB(TableBase):
     # lemma: stateful
     # lemma: mutates self
     # lemma: opaque_locals updated
-    # lemma: assumes_call self.storage.read -> set[str] | None
-    # lemma: assumes_call self.storage.write raises OSError
     # lemma: raises OSError
     # lemma: on_error (name in self._tables) == (name in old(self._tables))
     def drop_table(self, name: str) -> None:

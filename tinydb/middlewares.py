@@ -76,7 +76,7 @@ class Middleware:
 # lemma: state _cache_modified_count: int
 # lemma: state _closed: bool
 # lemma: state WRITE_CACHE_SIZE: int
-# lemma: opaque cache, storage
+# lemma: opaque cache, storage: Storage
 # lemma: invariant self._cache_modified_count >= 0
 # lemma: invariant self.WRITE_CACHE_SIZE > 0
 # lemma: invariant (not self._closed) or self._cache_modified_count == 0
@@ -139,7 +139,6 @@ class CachingMiddleware(Middleware):
 
     # lemma: stateful
     # lemma: mutates self
-    # lemma: assumes_call self.storage.write raises OSError
     # lemma: raises OSError
     # lemma: raises ValueError
     # lemma: ensures self._cache_modified_count == 0
@@ -158,7 +157,6 @@ class CachingMiddleware(Middleware):
 
     # lemma: stateful
     # lemma: mutates self
-    # lemma: assumes_call self.storage.close
     # lemma: raises OSError
     # lemma: raises ValueError
     # lemma: ensures self._closed and self._cache_modified_count == 0

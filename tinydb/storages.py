@@ -33,6 +33,7 @@ def touch(path: str, create_dirs: bool):
         pass
 
 
+# lemma: interface
 class Storage(ABC):
     """
     The abstract base class for all Storages.
@@ -44,6 +45,8 @@ class Storage(ABC):
     # Using ABCMeta as metaclass allows instantiating only storages that have
     # implemented read and write
 
+    # lemma: returns set[str] | None
+    # lemma: raises OSError
     @abstractmethod
     def read(self) -> Optional[dict[str, dict[str, Any]]]:
         """
@@ -56,6 +59,7 @@ class Storage(ABC):
 
         raise NotImplementedError('To be overridden!')
 
+    # lemma: raises OSError
     @abstractmethod
     def write(self, data: dict[str, dict[str, Any]]) -> None:
         """
@@ -68,6 +72,7 @@ class Storage(ABC):
 
         raise NotImplementedError('To be overridden!')
 
+    # lemma: raises OSError
     def close(self) -> None:
         """
         Optional: Close open file handles, etc.

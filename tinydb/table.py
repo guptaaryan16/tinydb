@@ -35,7 +35,7 @@ class Document(dict):
 
 # lemma: state _next_id: int | None
 # lemma: state _query_cache: dict[str, int]
-# lemma: opaque _storage, _name
+# lemma: opaque _storage: Storage, _name
 class Table:
     """
     Represents a single TinyDB table.
@@ -934,9 +934,7 @@ class Table:
     # lemma: mutates self
     # lemma: param updater: opaque
     # lemma: opaque_locals tables, raw_table, table
-    # lemma: assumes_call self._storage.read -> set[str] | None raises OSError
     # lemma: assumes_call updater raises BaseException
-    # lemma: assumes_call self._storage.write raises OSError
     # lemma: raises BaseException
     # lemma: ensures len(self._query_cache) == 0
     # lemma: on_error self._next_id is None
