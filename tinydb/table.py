@@ -441,6 +441,13 @@ class Table:
 
         raise RuntimeError('You have to pass either cond or doc_id or doc_ids')
 
+    # lemma: param cond: opaque
+    # lemma: param doc_id: opaque
+    # lemma: returns None
+    # lemma: assumes_call self.get -> int | None raises RuntimeError
+    # lemma: raises RuntimeError
+    # lemma: ensures self._next_id == old(self._next_id)
+    # lemma: on_error self._next_id == old(self._next_id)
     def contains(
         self,
         cond: Optional[QueryLike] = None,
@@ -465,6 +472,10 @@ class Table:
 
         raise RuntimeError('You have to pass either cond or doc_id')
 
+    # lemma: param doc_id: opaque
+    # lemma: returns None
+    # lemma: assumes_call self.document_id_class -> int raises ValueError, TypeError
+    # lemma: ensures self._next_id == old(self._next_id)
     def _coerce_doc_id(self, doc_id: Any) -> Optional[Any]:
         """Return a document ID, or ``None`` if ``doc_id`` is not a real one.
 
@@ -485,6 +496,11 @@ class Table:
         except (ValueError, TypeError):
             return None
 
+    # lemma: param doc_ids: opaque
+    # lemma: returns None
+    # lemma: opaque_locals coerced, doc_id, converted
+    # lemma: assumes_call self._coerce_doc_id -> int | None
+    # lemma: ensures self._next_id == old(self._next_id)
     def _coerce_doc_ids(self, doc_ids: Iterable[Any]) -> list[Any]:
         """Coerce IDs and drop any that are not valid document IDs."""
         coerced = []
@@ -905,6 +921,11 @@ class Table:
 
         return next_id
 
+    # lemma: returns None
+    # lemma: opaque_locals tables, table
+    # lemma: raises OSError
+    # lemma: ensures self._next_id == old(self._next_id)
+    # lemma: on_error self._next_id == old(self._next_id)
     def _read_table(self) -> dict[str, Mapping]:
         """
         Read the table data from the underlying storage.
