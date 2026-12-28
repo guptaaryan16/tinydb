@@ -15,6 +15,7 @@ TableBase: type[Table] = with_typehint(Table)
 
 
 # lemma: state _tables: set[str]
+# lemma: state _opened: bool
 # lemma: opaque _storage: Storage
 class TinyDB(TableBase):
     """
@@ -227,6 +228,11 @@ class TinyDB(TableBase):
         """
         return self._storage
 
+    # lemma: stateful
+    # lemma: mutates self
+    # lemma: raises OSError
+    # lemma: ensures not self._opened
+    # lemma: on_error not self._opened
     def close(self) -> None:
         """
         Close the database.
