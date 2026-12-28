@@ -1031,3 +1031,17 @@ def test_get_doc_ids_coerces_like_doc_id():
     assert db.get(doc_id=1.0) is None
     assert db.get(doc_ids=[1.0]) == []
 
+
+def test_update_multiple_deduplicates_doc_ids():
+    db = TinyDB(storage=MemoryStorage)
+    doc_id = db.insert({'a': 1})
+
+    updated = db.update_multiple([
+        ({'x': 1}, lambda d: True),
+        ({'y': 2}, lambda d: True),
+    ])
+
+    assert updated == [doc_id]
+    assert db.get(doc_id=doc_id) == {'a': 1, 'x': 1, 'y': 2}
+
+

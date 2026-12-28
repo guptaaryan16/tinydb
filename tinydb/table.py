@@ -677,8 +677,9 @@ class Table:
                     # Pass through all documents to find documents matching the
                     # query. Call the processing callback with the document ID
                     if _cond(table[doc_id]):
-                        # Add ID to list of updated documents
-                        updated_ids.append(doc_id)
+                        # Add ID to list of updated documents without duplicates
+                        if doc_id not in updated_ids:
+                            updated_ids.append(doc_id)
 
                         # Perform the update (see above)
                         perform_update(fields, table, doc_id)
