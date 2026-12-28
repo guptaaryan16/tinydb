@@ -162,6 +162,11 @@ class TinyDB(TableBase):
 
         return set(self.storage.read() or {})
 
+    # lemma: stateful
+    # lemma: mutates self
+    # lemma: raises OSError
+    # lemma: ensures self._tables == set()
+    # lemma: on_error self._tables == old(self._tables)
     def drop_tables(self) -> None:
         """
         Drop all tables from the database. **CANNOT BE REVERSED!**

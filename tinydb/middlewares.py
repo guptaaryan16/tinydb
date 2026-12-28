@@ -101,6 +101,12 @@ class CachingMiddleware(Middleware):
         self._cache_modified_count = 0
         self._closed = False
 
+    # lemma: stateful
+    # lemma: mutates self
+    # lemma: raises ValueError
+    # lemma: raises OSError
+    # lemma: ensures self._cache_modified_count == old(self._cache_modified_count)
+    # lemma: on_error self._cache_modified_count == old(self._cache_modified_count)
     def read(self):
         if self._closed:
             raise ValueError('I/O operation on closed storage')
