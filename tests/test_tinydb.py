@@ -468,6 +468,22 @@ def test_doc_ids_invalid_are_skipped(db: TinyDB):
     assert doc['int'] == 8
 
 
+def test_doc_ids_duplicates_are_deduplicated(db: TinyDB):
+    from tinydb.operations import increment
+
+    before = db.get(doc_id=1)
+    assert before is not None
+    original = before['int']
+
+    assert db.update(increment('int'), doc_ids=[1, 1, '1']) == [1]
+    doc = db.get(doc_id=1)
+    assert doc is not None
+    assert doc['int'] == original + 1
+
+    assert db.remove(doc_ids=[1, 1, '1']) == [1]
+    assert db.get(doc_id=1) is None
+
+
 def test_doc_id_custom_class_coercion():
     # document_id_class is not always int. Conversion errors are missing IDs.
     from tinydb.storages import MemoryStorage
@@ -981,3 +997,51 @@ def test_lambda_query():
     query.is_cacheable = lambda: False
     assert db.search(query) == [{'foo': 'bar'}]
     assert not db._query_cache
+
+
+def test_drop_table_preserves_cache_on_write_error():
+    db = TinyDB(storage=MemoryStorage)
+    tbl = db.table('users')
+    tbl.insert({'name': 'alice'})
+
+    original_write = db.storage.write
+
+    def failing_write(data):
+        raise OSError('disk full')
+
+    db.storage.write = failing_write
+    with pytest.raises(OSError, match='disk full'):
+        db.drop_table('users')
+
+    db.storage.write = original_write
+    assert 'users' in db._tables
+    assert db.table('users') is tbl
+    assert 'users' in db.tables()
+
+
+def test_get_doc_ids_coerces_like_doc_id():
+    db = TinyDB(storage=MemoryStorage)
+    doc_id = db.insert({'a': 1})
+    assert doc_id == 1
+
+    assert db.get(doc_id='01') == {'a': 1}
+    assert db.get(doc_ids=['01']) == [{'a': 1}]
+    assert db.get(doc_id=True) is None
+    assert db.get(doc_ids=[True]) == []
+    assert db.get(doc_id=1.0) is None
+    assert db.get(doc_ids=[1.0]) == []
+
+
+def test_update_multiple_deduplicates_doc_ids():
+    db = TinyDB(storage=MemoryStorage)
+    doc_id = db.insert({'a': 1})
+
+    updated = db.update_multiple([
+        ({'x': 1}, lambda d: True),
+        ({'y': 2}, lambda d: True),
+    ])
+
+    assert updated == [doc_id]
+    assert db.get(doc_id=doc_id) == {'a': 1, 'x': 1, 'y': 2}
+
+

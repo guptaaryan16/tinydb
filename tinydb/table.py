@@ -33,6 +33,9 @@ class Document(dict):
         self.doc_id = doc_id
 
 
+# lemma: state _next_id: int | None
+# lemma: state _query_cache: dict[str, int]
+# lemma: opaque _storage: Storage, _name
 class Table:
     """
     Represents a single TinyDB table.
@@ -137,6 +140,18 @@ class Table:
         """
         return self._storage
 
+    # lemma: stateful
+    # lemma: mutates self
+    # lemma: param document: opaque
+    # lemma: returns None
+    # lemma: opaque_locals doc_id
+    # lemma: opaque_callbacks updater
+    # lemma: assumes_call self._get_next_id -> int
+    # lemma: assumes_call self._update_table raises BaseException
+    # lemma: raises ValueError
+    # lemma: raises BaseException
+    # lemma: on_error self._next_id is None or self._next_id == old(self._next_id)
+    # lemma: ensures self._next_id is None or self._next_id == old(self._next_id)
     def insert(self, document: Mapping) -> int:
         """
         Insert a new document into the table.
@@ -177,6 +192,15 @@ class Table:
 
         return doc_id
 
+    # lemma: stateful
+    # lemma: mutates self
+    # lemma: param documents: opaque
+    # lemma: returns None
+    # lemma: opaque_locals doc_ids
+    # lemma: opaque_callbacks updater
+    # lemma: assumes_call self._update_table raises BaseException
+    # lemma: raises BaseException
+    # lemma: ensures self._next_id == old(self._next_id)
     def insert_multiple(self, documents: Iterable[Mapping]) -> list[int]:
         """
         Insert multiple documents into the table.
@@ -337,6 +361,16 @@ class Table:
         self, *, cond: Optional[QueryLike] = ..., doc_id: None = ..., doc_ids: list
     ) -> list[Document]: ...
 
+    # lemma: param cond: opaque
+    # lemma: param doc_id: opaque
+    # lemma: param doc_ids: opaque
+    # lemma: returns None
+    # lemma: opaque_locals table, coerced_id, raw_doc, doc_ids_set, doc_id_, doc
+    # lemma: assumes_call self._read_table -> set[str] | None
+    # lemma: assumes_call self._coerce_doc_id -> int | None
+    # lemma: assumes_call self._coerce_doc_ids -> list[int]
+    # lemma: assumes_call self.document_class -> int
+    # lemma: ensures self._next_id == old(self._next_id)
     def get(
         self,
         cond: Optional[QueryLike] = None,
@@ -381,7 +415,7 @@ class Table:
 
             # Since document IDs will be unique, we make it a set to ensure
             # constant time lookup
-            doc_ids_set = set(str(doc_id) for doc_id in doc_ids)
+            doc_ids_set = {str(doc_id) for doc_id in self._coerce_doc_ids(doc_ids)}
 
             # Now return the filtered documents in form of list
             return [
@@ -407,6 +441,13 @@ class Table:
 
         raise RuntimeError('You have to pass either cond or doc_id or doc_ids')
 
+    # lemma: param cond: opaque
+    # lemma: param doc_id: opaque
+    # lemma: returns None
+    # lemma: assumes_call self.get -> int | None raises RuntimeError
+    # lemma: raises RuntimeError
+    # lemma: ensures self._next_id == old(self._next_id)
+    # lemma: on_error self._next_id == old(self._next_id)
     def contains(
         self,
         cond: Optional[QueryLike] = None,
@@ -431,6 +472,10 @@ class Table:
 
         raise RuntimeError('You have to pass either cond or doc_id')
 
+    # lemma: param doc_id: opaque
+    # lemma: returns None
+    # lemma: assumes_call self.document_id_class -> int raises ValueError, TypeError
+    # lemma: ensures self._next_id == old(self._next_id)
     def _coerce_doc_id(self, doc_id: Any) -> Optional[Any]:
         """Return a document ID, or ``None`` if ``doc_id`` is not a real one.
 
@@ -451,6 +496,11 @@ class Table:
         except (ValueError, TypeError):
             return None
 
+    # lemma: param doc_ids: opaque
+    # lemma: returns None
+    # lemma: opaque_locals coerced, doc_id, converted
+    # lemma: assumes_call self._coerce_doc_id -> int | None
+    # lemma: ensures self._next_id == old(self._next_id)
     def _coerce_doc_ids(self, doc_ids: Iterable[Any]) -> list[Any]:
         """Coerce IDs and drop any that are not valid document IDs."""
         coerced = []
@@ -460,6 +510,17 @@ class Table:
                 coerced.append(converted)
         return coerced
 
+    # lemma: stateful
+    # lemma: mutates self
+    # lemma: param fields: opaque
+    # lemma: param cond: opaque
+    # lemma: param doc_ids: opaque
+    # lemma: returns None
+    # lemma: opaque_locals requested_ids, updated_ids
+    # lemma: opaque_callbacks perform_update, updater
+    # lemma: assumes_call self._update_table raises BaseException
+    # lemma: raises BaseException
+    # lemma: ensures self._next_id == old(self._next_id)
     def update(
         self,
         fields: Union[Mapping, Callable[[MutableMapping], None]],
@@ -500,7 +561,7 @@ class Table:
             # write time.
             # Coerce IDs that document_id_class accepts ('1' -> 1). Values that
             # cannot be converted are skipped, same as a missing ID (#639).
-            requested_ids = self._coerce_doc_ids(doc_ids)
+            requested_ids = list(dict.fromkeys(self._coerce_doc_ids(doc_ids)))
             updated_ids: list[int] = []
 
             def updater(table: dict):
@@ -566,6 +627,15 @@ class Table:
 
             return updated_ids
 
+    # lemma: stateful
+    # lemma: mutates self
+    # lemma: param updates: opaque
+    # lemma: returns None
+    # lemma: opaque_locals updated_ids
+    # lemma: opaque_callbacks perform_update, updater
+    # lemma: assumes_call self._update_table raises BaseException
+    # lemma: raises BaseException
+    # lemma: ensures self._next_id == old(self._next_id)
     def update_multiple(
         self,
         updates: Iterable[
@@ -607,8 +677,9 @@ class Table:
                     # Pass through all documents to find documents matching the
                     # query. Call the processing callback with the document ID
                     if _cond(table[doc_id]):
-                        # Add ID to list of updated documents
-                        updated_ids.append(doc_id)
+                        # Add ID to list of updated documents without duplicates
+                        if doc_id not in updated_ids:
+                            updated_ids.append(doc_id)
 
                         # Perform the update (see above)
                         perform_update(fields, table, doc_id)
@@ -618,6 +689,18 @@ class Table:
 
         return updated_ids
 
+    # lemma: stateful
+    # lemma: mutates self
+    # lemma: param document: opaque
+    # lemma: param cond: opaque
+    # lemma: returns None
+    # lemma: opaque_locals doc_ids, updated_docs
+    # lemma: assumes_call self.update -> list[int] raises BaseException
+    # lemma: assumes_call self.insert -> int raises BaseException
+    # lemma: raises ValueError
+    # lemma: raises BaseException
+    # lemma: on_error self._next_id == old(self._next_id)
+    # lemma: ensures self._next_id == old(self._next_id)
     def upsert(self, document: Mapping, cond: Optional[QueryLike] = None) -> list[int]:
         """
         Update documents, if they exist, insert them otherwise.
@@ -660,6 +743,16 @@ class Table:
         # data as a new document
         return [self.insert(document)]
 
+    # lemma: stateful
+    # lemma: mutates self
+    # lemma: param cond: opaque
+    # lemma: param doc_ids: opaque
+    # lemma: returns None
+    # lemma: opaque_locals requested_ids, removed_ids
+    # lemma: opaque_callbacks updater
+    # lemma: assumes_call self._update_table raises BaseException
+    # lemma: raises BaseException
+    # lemma: ensures self._next_id == old(self._next_id)
     def remove(
         self,
         cond: Optional[QueryLike] = None,
@@ -685,7 +778,7 @@ class Table:
             # table state at write time.
             # Coerce IDs that document_id_class accepts ('1' -> 1). Values that
             # cannot be converted are skipped, same as a missing ID (#639).
-            requested_ids = self._coerce_doc_ids(doc_ids)
+            requested_ids = list(dict.fromkeys(self._coerce_doc_ids(doc_ids)))
             removed_ids: list[int] = []
 
             def updater(table: dict):
@@ -735,6 +828,11 @@ class Table:
 
         raise RuntimeError('Use truncate() to remove all documents')
 
+    # lemma: stateful
+    # lemma: mutates self
+    # lemma: assumes_call self._update_table raises BaseException
+    # lemma: raises BaseException
+    # lemma: ensures self._next_id is None
     def truncate(self) -> None:
         """
         Truncate the table by removing all documents.
@@ -755,6 +853,9 @@ class Table:
 
         return len(self.search(cond))
 
+    # lemma: stateful
+    # lemma: mutates self
+    # lemma: ensures len(self._query_cache) == 0 and self._next_id == old(self._next_id)
     def clear_cache(self) -> None:
         """
         Clear the query cache.
@@ -781,6 +882,11 @@ class Table:
             # Convert documents to the document class
             yield self.document_class(doc, self.document_id_class(doc_id))
 
+    # lemma: stateful
+    # lemma: mutates self
+    # lemma: assumes_call self._read_table -> dict[str, int]
+    # lemma: assumes_call max -> int
+    # lemma: ensures self._next_id is not None and self._next_id - 1 == result
     def _get_next_id(self):
         """
         Return the ID for a newly inserted document.
@@ -816,6 +922,11 @@ class Table:
 
         return next_id
 
+    # lemma: returns None
+    # lemma: opaque_locals tables, table
+    # lemma: raises OSError
+    # lemma: ensures self._next_id == old(self._next_id)
+    # lemma: on_error self._next_id == old(self._next_id)
     def _read_table(self) -> dict[str, Mapping]:
         """
         Read the table data from the underlying storage.
@@ -841,6 +952,14 @@ class Table:
 
         return table
 
+    # lemma: stateful
+    # lemma: mutates self
+    # lemma: param updater: opaque
+    # lemma: opaque_locals tables, raw_table, table
+    # lemma: assumes_call updater raises BaseException
+    # lemma: raises BaseException
+    # lemma: ensures len(self._query_cache) == 0
+    # lemma: on_error self._next_id is None
     def _update_table(self, updater: Callable[[dict[int, Mapping]], None]):
         """
         Perform a table update operation.

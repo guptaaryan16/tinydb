@@ -73,6 +73,13 @@ class Middleware:
         return getattr(self.__dict__['storage'], name)
 
 
+# lemma: state _cache_modified_count: int
+# lemma: state _closed: bool
+# lemma: state WRITE_CACHE_SIZE: int
+# lemma: opaque cache, storage: Storage
+# lemma: invariant self._cache_modified_count >= 0
+# lemma: invariant self.WRITE_CACHE_SIZE > 0
+# lemma: invariant (not self._closed) or self._cache_modified_count == 0
 class CachingMiddleware(Middleware):
     """
     Add some caching to TinyDB.
@@ -94,6 +101,12 @@ class CachingMiddleware(Middleware):
         self._cache_modified_count = 0
         self._closed = False
 
+    # lemma: stateful
+    # lemma: mutates self
+    # lemma: raises ValueError
+    # lemma: raises OSError
+    # lemma: ensures self._cache_modified_count == old(self._cache_modified_count)
+    # lemma: on_error self._cache_modified_count == old(self._cache_modified_count)
     def read(self):
         if self._closed:
             raise ValueError('I/O operation on closed storage')
@@ -105,9 +118,17 @@ class CachingMiddleware(Middleware):
         # Return the cached data
         return self.cache
 
+    # lemma: stateful
+    # lemma: mutates self
+    # lemma: raises ValueError
+    # lemma: raises OSError
+    # lemma: on_error self._cache_modified_count == old(self._cache_modified_count)
     def write(self, data):
         if self._closed:
             raise ValueError('I/O operation on closed storage')
+
+        previous_cache = self.cache
+        previous_count = self._cache_modified_count
 
         # Store data in cache
         self.cache = data
@@ -115,8 +136,19 @@ class CachingMiddleware(Middleware):
 
         # Check if we need to flush the cache
         if self._cache_modified_count >= self.WRITE_CACHE_SIZE:
-            self.flush()
+            try:
+                self.flush()
+            except BaseException:
+                self.cache = previous_cache
+                self._cache_modified_count = previous_count
+                raise
 
+    # lemma: stateful
+    # lemma: mutates self
+    # lemma: raises OSError
+    # lemma: raises ValueError
+    # lemma: ensures self._cache_modified_count == 0
+    # lemma: on_error self._cache_modified_count == old(self._cache_modified_count)
     def flush(self):
         """
         Flush all unwritten data to disk.
@@ -129,6 +161,11 @@ class CachingMiddleware(Middleware):
             self.storage.write(self.cache)
             self._cache_modified_count = 0
 
+    # lemma: stateful
+    # lemma: mutates self
+    # lemma: raises OSError
+    # lemma: raises ValueError
+    # lemma: ensures self._closed and self._cache_modified_count == 0
     def close(self):
         if self._closed:
             return

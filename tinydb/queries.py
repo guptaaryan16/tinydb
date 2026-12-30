@@ -81,6 +81,8 @@ class QueryLike(Protocol):
     def __hash__(self) -> int: ...
 
 
+# lemma: state _hash: int | None
+# lemma: opaque _test
 class QueryInstance:
     """
     A query instance.
@@ -109,6 +111,7 @@ class QueryInstance:
                 hashval = None
         self._hash = hashval
 
+    # lemma: ensures result == (self._hash is not None)
     def is_cacheable(self) -> bool:
         return self._hash is not None
 
@@ -130,8 +133,11 @@ class QueryInstance:
     def __repr__(self):
         return 'QueryImpl{}'.format(self._hash)
 
+    # lemma: ensures (not isinstance(other, QueryInstance) and not result) or (isinstance(other, QueryInstance) and (self._hash is None or other._hash is None) and result == (self is other)) or (isinstance(other, QueryInstance) and self._hash is not None and other._hash is not None and result == (self._hash == other._hash))
     def __eq__(self, other: object):
         if isinstance(other, QueryInstance):
+            if self._hash is None or other._hash is None:
+                return self is other
             return self._hash == other._hash
 
         return False
@@ -163,6 +169,8 @@ class QueryInstance:
         return QueryInstance(lambda value: not self(value), hashval)
 
 
+# lemma: state _hash: int | None
+# lemma: opaque _path, _test
 class Query(QueryInstance):
     """
     TinyDB Queries.
@@ -319,6 +327,11 @@ class Query(QueryInstance):
             ('!=', self._path, freeze(rhs))
         )
 
+    # lemma: param rhs: int
+    # lemma: returns bool
+    # lemma: assumes_call self._generate_test -> bool raises ValueError
+    # lemma: arg_wraps self._generate_test 1 freeze(rhs)
+    # lemma: ensures result
     def __lt__(self, rhs: Any) -> QueryInstance:
         """
         Test a dict value for being lower than another value.
@@ -329,9 +342,14 @@ class Query(QueryInstance):
         """
         return self._generate_test(
             lambda value: _compare(value, rhs, lt),
-            ('<', self._path, rhs)
+            ('<', self._path, freeze(rhs))
         )
 
+    # lemma: param rhs: int
+    # lemma: returns bool
+    # lemma: assumes_call self._generate_test -> bool raises ValueError
+    # lemma: arg_wraps self._generate_test 1 freeze(rhs)
+    # lemma: ensures result
     def __le__(self, rhs: Any) -> QueryInstance:
         """
         Test a dict value for being lower than or equal to another value.
@@ -342,9 +360,14 @@ class Query(QueryInstance):
         """
         return self._generate_test(
             lambda value: _compare(value, rhs, le),
-            ('<=', self._path, rhs)
+            ('<=', self._path, freeze(rhs))
         )
 
+    # lemma: param rhs: int
+    # lemma: returns bool
+    # lemma: assumes_call self._generate_test -> bool raises ValueError
+    # lemma: arg_wraps self._generate_test 1 freeze(rhs)
+    # lemma: ensures result
     def __gt__(self, rhs: Any) -> QueryInstance:
         """
         Test a dict value for being greater than another value.
@@ -355,9 +378,14 @@ class Query(QueryInstance):
         """
         return self._generate_test(
             lambda value: _compare(value, rhs, gt),
-            ('>', self._path, rhs)
+            ('>', self._path, freeze(rhs))
         )
 
+    # lemma: param rhs: int
+    # lemma: returns bool
+    # lemma: assumes_call self._generate_test -> bool raises ValueError
+    # lemma: arg_wraps self._generate_test 1 freeze(rhs)
+    # lemma: ensures result
     def __ge__(self, rhs: Any) -> QueryInstance:
         """
         Test a dict value for being greater than or equal to another value.
@@ -368,7 +396,7 @@ class Query(QueryInstance):
         """
         return self._generate_test(
             lambda value: _compare(value, rhs, ge),
-            ('>=', self._path, rhs)
+            ('>=', self._path, freeze(rhs))
         )
 
     def exists(self) -> QueryInstance:

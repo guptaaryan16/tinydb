@@ -40,6 +40,9 @@ def with_typehint(baseclass: type[T]):
     return object
 
 
+# lemma: state capacity: int | None
+# lemma: state cache: dict[str, int]
+# lemma: invariant self.capacity is None or self.capacity >= 0
 class LRUCache(abc.MutableMapping, Generic[K, V]):
     """
     A least-recently used (LRU) cache with a fixed cache size.
@@ -66,18 +69,34 @@ class LRUCache(abc.MutableMapping, Generic[K, V]):
     def length(self) -> int:
         return len(self.cache)
 
+    # lemma: stateful
+    # lemma: mutates self
+    # lemma: ensures self.length == 0
     def clear(self) -> None:
         self.cache.clear()
 
+    # lemma: ensures result == self.length
     def __len__(self) -> int:
         return self.length
 
+    # lemma: param key: str
+    # lemma: ensures result == (key in self.cache)
     def __contains__(self, key: object) -> bool:
         return key in self.cache
 
+    # lemma: stateful
+    # lemma: mutates self
+    # lemma: param key: str
+    # lemma: param value: int
+    # lemma: requires self.capacity is None or self.length <= self.capacity
+    # lemma: ensures self.capacity is None or self.length <= self.capacity
     def __setitem__(self, key: K, value: V) -> None:
         self.set(key, value)
 
+    # lemma: stateful
+    # lemma: mutates self
+    # lemma: param key: str
+    # lemma: ensures key not in self.cache
     def __delitem__(self, key: K) -> None:
         del self.cache[key]
 
@@ -103,6 +122,12 @@ class LRUCache(abc.MutableMapping, Generic[K, V]):
 
         return default
 
+    # lemma: stateful
+    # lemma: mutates self
+    # lemma: param key: str
+    # lemma: param value: int
+    # lemma: requires self.capacity is None or self.length <= self.capacity
+    # lemma: ensures self.capacity is None or self.length <= self.capacity
     def set(self, key: K, value: V):
         if key in self.cache:
             self.cache[key] = value
@@ -113,7 +138,8 @@ class LRUCache(abc.MutableMapping, Generic[K, V]):
             # Check, if the cache is full and we have to remove old items
             # If the queue is of unlimited size, self.capacity is NaN and
             # x > NaN is always False in Python and the cache won't be cleared.
-            if self.capacity is not None and self.length > self.capacity:
+            # lemma: loop_invariant self.length >= 0
+            while self.capacity is not None and self.length > self.capacity:
                 self.cache.popitem(last=False)
 
 

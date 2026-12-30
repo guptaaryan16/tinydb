@@ -14,6 +14,9 @@ from .utils import with_typehint
 TableBase: type[Table] = with_typehint(Table)
 
 
+# lemma: state _tables: set[str]
+# lemma: state _opened: bool
+# lemma: opaque _storage: Storage
 class TinyDB(TableBase):
     """
     The main class of TinyDB.
@@ -160,6 +163,11 @@ class TinyDB(TableBase):
 
         return set(self.storage.read() or {})
 
+    # lemma: stateful
+    # lemma: mutates self
+    # lemma: raises OSError
+    # lemma: ensures self._tables == set()
+    # lemma: on_error self._tables == old(self._tables)
     def drop_tables(self) -> None:
         """
         Drop all tables from the database. **CANNOT BE REVERSED!**
@@ -173,6 +181,11 @@ class TinyDB(TableBase):
         # create new table instances when a table is accessed again.
         self._tables.clear()
 
+    # lemma: stateful
+    # lemma: mutates self
+    # lemma: opaque_locals updated
+    # lemma: raises OSError
+    # lemma: on_error (name in self._tables) == (name in old(self._tables))
     def drop_table(self, name: str) -> None:
         """
         Drop a specific table from the database. **CANNOT BE REVERSED!**
@@ -180,26 +193,30 @@ class TinyDB(TableBase):
         :param name: The name of the table to drop.
         """
 
-        # If the table is currently opened, we need to forget the table class
-        # instance
-        if name in self._tables:
-            del self._tables[name]
-
         data = self.storage.read()
 
         # The database is uninitialized, there's nothing to do
         if data is None:
+            if name in self._tables:
+                del self._tables[name]
             return
 
         # The table does not exist, there's nothing to do
         if name not in data:
+            if name in self._tables:
+                del self._tables[name]
             return
 
-        # Remove the table from the data dict
-        del data[name]
+        # Remove the table from a copy so storages returning a live dict
+        # (like MemoryStorage) are not mutated before write() succeeds.
+        updated = {key: value for key, value in data.items() if key != name}
 
         # Store the updated data back to the storage
-        self.storage.write(data)
+        self.storage.write(updated)
+
+        # If the table is currently opened, forget the table class instance
+        if name in self._tables:
+            del self._tables[name]
 
     @property
     def storage(self) -> Storage:
@@ -211,6 +228,11 @@ class TinyDB(TableBase):
         """
         return self._storage
 
+    # lemma: stateful
+    # lemma: mutates self
+    # lemma: raises OSError
+    # lemma: ensures not self._opened
+    # lemma: on_error not self._opened
     def close(self) -> None:
         """
         Close the database.

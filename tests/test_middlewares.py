@@ -121,3 +121,47 @@ def test_caching_rejects_use_after_close(tmpdir):
 
     with TinyDB(path, storage=CachingMiddleware(JSONStorage)) as reopened:
         assert reopened.all() == [{'key': 'value'}]
+
+
+def test_caching_write_rolls_back_on_flush_error():
+    class FailingStorage:
+        def __init__(self):
+            self.fail = False
+            self.memory = None
+
+        def read(self):
+            return self.memory
+
+        def write(self, data):
+            if self.fail:
+                raise OSError('disk full')
+            self.memory = data
+
+        def close(self):
+            pass
+
+    storage = CachingMiddleware(FailingStorage)
+    storage()
+    storage.WRITE_CACHE_SIZE = 2
+
+    first = {'step': 1}
+    second = {'step': 2}
+
+    storage.write(first)
+    assert storage.cache == first
+    assert storage._cache_modified_count == 1
+
+    storage.storage.fail = True
+    with pytest.raises(OSError, match='disk full'):
+        storage.write(second)
+
+    assert storage.cache == first
+    assert storage._cache_modified_count == 1
+    assert storage.storage.memory is None
+
+    # A subsequent write after the underlying error clears should succeed cleanly
+    storage.storage.fail = False
+    storage.write(second)
+    assert storage.storage.memory == second
+    assert storage._cache_modified_count == 0
+

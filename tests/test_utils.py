@@ -159,3 +159,14 @@ def test_freeze():
 
     with pytest.raises(TypeError):
         frozen[3].update({'a': 9})
+
+
+def test_lru_cache_evicts_all_excess_after_capacity_shrink():
+    cache = LRUCache(capacity=3)
+    cache['a'] = 1
+    cache['b'] = 2
+    cache['c'] = 3
+    cache.capacity = 1
+    cache['d'] = 4
+    assert len(cache) == 1
+    assert list(cache.keys()) == ['d']

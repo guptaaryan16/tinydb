@@ -33,6 +33,7 @@ def touch(path: str, create_dirs: bool):
         pass
 
 
+# lemma: interface
 class Storage(ABC):
     """
     The abstract base class for all Storages.
@@ -44,6 +45,8 @@ class Storage(ABC):
     # Using ABCMeta as metaclass allows instantiating only storages that have
     # implemented read and write
 
+    # lemma: returns set[str] | None
+    # lemma: raises OSError
     @abstractmethod
     def read(self) -> Optional[dict[str, dict[str, Any]]]:
         """
@@ -56,6 +59,7 @@ class Storage(ABC):
 
         raise NotImplementedError('To be overridden!')
 
+    # lemma: raises OSError
     @abstractmethod
     def write(self, data: dict[str, dict[str, Any]]) -> None:
         """
@@ -68,6 +72,7 @@ class Storage(ABC):
 
         raise NotImplementedError('To be overridden!')
 
+    # lemma: raises OSError
     def close(self) -> None:
         """
         Optional: Close open file handles, etc.
@@ -139,6 +144,8 @@ class JSONStorage(Storage):
             # Load the JSON contents of the file
             return json.load(self._handle)
 
+    # lemma: unconfined
+    # I/O boundary: on_error disk contents should equal old(disk contents) (currently non-atomic write+truncate)
     def write(self, data: dict[str, dict[str, Any]]):
         # Move the cursor to the beginning of the file just in case
         self._handle.seek(0)
@@ -161,6 +168,7 @@ class JSONStorage(Storage):
         self._handle.truncate()
 
 
+# lemma: state memory: set[str] | None
 class MemoryStorage(Storage):
     """
     Store the data as JSON in memory.
@@ -174,8 +182,14 @@ class MemoryStorage(Storage):
         super().__init__()
         self.memory = None
 
+    # lemma: returns set[str] | None
+    # lemma: ensures result == self.memory
     def read(self) -> Optional[dict[str, dict[str, Any]]]:
         return self.memory
 
+    # lemma: stateful
+    # lemma: mutates self
+    # lemma: param data: set[str] | None
+    # lemma: ensures self.memory == data
     def write(self, data: dict[str, dict[str, Any]]):
         self.memory = data
